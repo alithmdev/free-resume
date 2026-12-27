@@ -1,0 +1,5 @@
+// What a page may do in the browser: only our own code and styles, by their fingerprint, no other address, no frames around it. serve.mjs and the public site send the same.
+import { createHash } from 'node:crypto'
+const prints = (html, tag) => [...html.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'))].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
+export const policyOf = html => `default-src 'none'; script-src 'self' ${prints(html, 'script')}; style-src ${prints(html, 'style')}; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.replace(/ +;/g, ';')
+export const SAFE = { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-resource-policy': 'same-origin' }

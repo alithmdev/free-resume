@@ -1,6 +1,6 @@
 # Free Resume
 
-**Version 0.1.** The English app is finished and tested in Edge. It isn't online yet, so for now you [run it on your own computer](#run-it).
+**Version 0.1.** **Use it here: [alithm.dev/resume](https://alithm.dev/resume/).** In English, tested in Edge.
 
 <img src="docs/app.webp" width="960" alt="Typing a name puts it on a floating sheet of paper. Scrolling turns the sheet from design to design. It flies into the editor, fills up, changes its design, and ends on a board of job applications.">
 
@@ -53,7 +53,7 @@ npm start
 
 Then open http://localhost:4190. The only package is esbuild, which puts the files together. The app itself uses none.
 
-`npm test` runs the inner tests. `npm run check:saving`, `check:first`, `check:sizes` and `check:pdf` drive a real browser, so `npm start` has to be running. They look for Edge on Windows and Chrome elsewhere.
+`npm test` runs the inner tests. `node checks/all.mjs` runs every check in a real browser, one at a time, so `npm start` has to be running. The checks look for Edge on Windows and Chrome elsewhere.
 
 ## How it's put together
 
@@ -68,6 +68,7 @@ Then open http://localhost:4190. The only package is esbuild, which puts the fil
 | `src/sheet.js` | The sheet of paper in 3D, in plain WebGL |
 | `src/app.js` | The editor |
 | `src/front.mjs`, `pages.mjs` | The front pages and the sheet that turns while you scroll |
+| `policy.mjs` | What a page may do in the browser: only our own code, no other address |
 | `src/words/` | Every word of the app and the pages |
 
 ## Licenses

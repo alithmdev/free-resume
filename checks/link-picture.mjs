@@ -1,0 +1,4 @@
+// The picture that shows when somebody shares the link: node checks/link-picture.mjs makes assets/link.jpg, 1200 x 630.
+import { edge, sleep, HERE } from './edge.mjs'
+const e = await edge(['--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars']), p = await e.page(1200, 630); await p.send('Page.navigate', { url: HERE + 'templates/bold/' }); await p.until(`!!document.querySelector('#sheet.on')&&!!window.app`, 20000); await sleep(1200)
+await p.js(`(()=>{document.querySelector('#open h1').innerHTML='Your resume.<br> Free to the end.';document.querySelectorAll('#open nav,#open .tray,#start p').forEach(x=>x.style.visibility='hidden');document.querySelector('#open h1').style.cssText='font-size:74px;transform:translateY(70px);white-space:nowrap'})()`); await sleep(500); await p.shot('assets/link.jpg'); e.close(); process.exit()

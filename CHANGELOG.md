@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- Online at [alithm.dev/resume](https://alithm.dev/resume/)
+- The pages carry strict rules for the browser: only our own code and styles run, and nothing may be sent to another address
+- A check that opens a resume, a backup and job ads full of attack code. Nothing of it gets into the page
+- Fixed: after an update the copy for days without internet could keep an old picture or font
+
 ## 0.1.0, December 27, 2026
 
 The first release. Not online yet, it runs on your own computer.

@@ -11,7 +11,7 @@ export function svg(p, i, { plain = false, at = '', label = '' } = {}) {
     const f = (line.find(x => x.field) ?? a).field ?? '', x1 = Math.min(...line.map(x => x.x)), x2 = Math.max(...line.map(x => x.x + x.w))
     if (!plain) s += `<g data-go="${esc(f.replace('~', ''))}"${line.some(x => x.field === at) ? ' class="at"' : ''}><rect class="hit" x="${n(x1 - 4)}" y="${n(a.y - a.size * 1.02)}" width="${n(x2 - x1 + 8)}" height="${n(a.size * 1.36)}" rx="3"/>`
     for (const t of line) s += bar(t) ? `<rect x="${n(t.x)}" y="${n(t.y - t.size * .56)}" width="${n(t.w)}" height="${n(t.size * .5)}" rx="${n(t.size * .25)}" fill="${pale(t)}"/>`
-      : `<text x="${n(t.x)}" y="${n(t.y)}" font-family="${family(t.font)}" font-size="${n(t.size)}" fill="${ghost(t.field) ? pale(t) : t.color}"${t.rtl ? ' direction="rtl" text-anchor="end" style="unicode-bidi:bidi-override;font-kerning:none"' : ''}${plain ? '' : ` data-f="${esc(t.field ?? '')}"`}>${esc(t.text)}</text>`
+      : `<text x="${n(t.x)}" y="${n(t.y)}" font-family="${family(t.font)}" font-size="${n(t.size)}" fill="${ghost(t.field) ? pale(t) : t.color}"${t.rtl ? ' direction="rtl" text-anchor="end" unicode-bidi="bidi-override"' : ''}${plain ? '' : ` data-f="${esc(t.field ?? '')}"`}>${esc(t.text)}</text>`
     if (!plain) s += '</g>'
   }
   return s + '</svg>'
