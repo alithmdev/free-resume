@@ -66,7 +66,7 @@ for (const [kind, words] of Object.entries(headings)) {
   for (const word of words) sections.set(key(word), kind)
 }
 
-const role = /(?:^|[^\p{L}])(?:engineer|developer|designer|manager|director|lead|analyst|consultant|architect|specialist|coordinator|assistant|associate|administrator|officer|intern|writer|editor|accountant|teacher|lecturer|nurse|technician|researcher|scientist|founder|supervisor|executive|programmer|recruiter|salesperson|ceo|cto|cfo|ingenier[oa]|desarrollador[a]?|diseñador[a]?|gerente|analista|consultor[a]?|profesor[a]?|asistente|ingénieur[e]?|développeur|développeuse|responsable|directeur|directrice|chef|technicien|entwickler(?:in)?|ingenieur(?:in)?|leiter(?:in)?|berater(?:in)?|mitarbeiter(?:in)?|مهندس[ة]?|مطور[ة]?|مدير[ة]?|مصمم[ة]?|محلل[ة]?|مساعد[ة]?|معلم[ة]?|محاسب[ة]?|باحث[ة]?|مستشار[ة]?)(?=$|[^\p{L}])/iu
+const role = /(?:^|[^\p{L}])(?:engineer|developer|designer|manager|director|lead|analyste?|consultant|architect|specialist|coordinator|assistant|associate|administrator|officer|intern|writer|editor|accountant|teacher|lecturer|nurse|technician|researcher|scientist|founder|supervisor|executive|programmer|recruiter|salesperson|owner|president|principal|captain|driver|mechanic|electrician|plumber|carpenter|welder|painter|operator|worker|helper|labou?rer|cook|baker|barista|bartender|waiter|waitress|server|host|hostess|cashier|clerk|receptionist|secretary|bookkeeper|representative|agent|guard|cleaner|caregiver|nanny|tutor|trainer|coach|instructor|librarian|lawyer|attorney|paralegal|pharmacist|dentist|therapist|paramedic|firefighter|photographer|illustrator|animator|translator|interpreter|journalist|cartographer|surveyor|planner|buyer|broker|banker|teller|economist|statistician|biologist|chemist|physicist|psychologist|volunteer|apprentice|trainee|fellow|ceo|cto|cfo|ingenier[oa]|desarrollador[a]?|diseñador[a]?|gerente|analista|consultor[a]?|profesor[a]?|asistente|ingénieur[e]?|développeur|développeuse|responsable|directeur|directrice|chef|technicien|entwickler(?:in)?|ingenieur(?:in)?|leiter(?:in)?|berater(?:in)?|mitarbeiter(?:in)?|مهندس[ة]?|مطور[ة]?|مدير[ة]?|مصمم[ة]?|محلل[ة]?|مساعد[ة]?|معلم[ة]?|محاسب[ة]?|باحث[ة]?|مستشار[ة]?)(?=$|[^\p{L}])/iu
 const degree = /(?:^|[^\p{L}])(?:bachelor|master|doctorate|diploma|certificate|associate|ph\.?d|[bm]\.?\s?(?:a|s|sc|eng|tech)|mba|grado|licenciatura|máster|doctorado|licence|maîtrise|doctorat|diplôme|diplom|abitur|بكالوريوس|ماجستير|دكتوراه|دبلوم)(?=$|[^\p{L}])/iu
 const school = /university|college|institute|school|universidad|instituto|université|école|universität|hochschule|جامعة|كلية|معهد|مدرسة/iu
 
@@ -279,6 +279,16 @@ function top(rows, resume, sure) {
     place.used = true
     set(place.row, 'location', place.text, place.located ? 0.98 : place.placeScore >= 8 ? 0.85 : 0.6)
   }
+  // What somebody does stands right under the name, alone on its line.
+  const from = rows.indexOf(name?.row)
+  const does = candidates.filter(c => !c.used && !c.located && c.row !== name?.row && !contactsIn(c.row.text) && rows.indexOf(c.row) > from &&
+    rows.indexOf(c.row) <= from + 2 && /\p{L}/u.test(c.text) && !/[.!?]$/.test(c.row.text) && c.row.text.length <= 160 && c.text.split(/\s+/u).length <= 16)
+  if (name && does.length && !resume.headline) {
+    const { row } = does[0], text = row.text
+    resume.headline = text
+    sure.headline = role.test(text) ? 0.9 : 0.7
+    for (const c of candidates) if (c.row === row) c.used = true
+  }
   for (const item of candidates) {
     if (!item.used) leave(item.row, item.text)
   }
@@ -337,17 +347,30 @@ function dated(rows, list, study) {
   const main = study ? 'degree' : 'role', other = study ? 'school' : 'company'
   const clue = study ? degree : role
   const parts = rows.map(dateParts)
+  const entries = []
   let entry
 
   function finish() {
-    if (!entry) return
+    if (entry) entries.push(entry)
+    entry = null
+  }
+
+  const place = (entry) => entry.fields.findIndex(part => clue.test(part.text))
+
+  // One resume keeps one order. An entry whose role we don't know follows the others.
+  function usual(count) {
+    const seen = entries.filter(e => e.fields.length === count).map(place).filter(i => i >= 0)
+    return seen.length && seen.every(i => i === seen[0]) ? seen[0] : -1
+  }
+
+  function build(entry) {
     if (list.length >= 60) {
       for (const row of entry.rows) leave(row)
       return
     }
     const item = { [main]: '', [other]: '', location: '', start: '', end: '', bullets: [] }
     const fields = entry.fields.slice()
-    const index = fields.findIndex(part => clue.test(part.text))
+    const known = place(entry), index = known < 0 ? usual(fields.length) : known
     if (index > 0) fields.unshift(...fields.splice(index, 1))
     else if (index < 0 && study && fields.length > 1 && school.test(fields[0].text) &&
       !school.test(fields[1].text)) {
@@ -378,8 +401,9 @@ function dated(rows, list, study) {
       leave(row)
       continue
     }
-    const signal = clue.test(text)
-    const divided = divider.test(text)
+    const sentence = !date && (/[.!?。؟]$/u.test(text) || text.split(/\s+/u).length > 12)
+    const signal = !sentence && clue.test(text)
+    const divided = !sentence && divider.test(text)
     const nextDate = next?.date && (!next.text || !next.leading)
     const twoLines = next && !next.row.bullet && !next.date && later?.date &&
       (signal || clue.test(next.text)) && !later.text
@@ -418,6 +442,7 @@ function dated(rows, list, study) {
     }
   }
   finish()
+  for (const one of entries) build(one)
 }
 
 function projects(rows, list) {

@@ -11,6 +11,7 @@ Type your name and the page is there. Write on one side, see the finished page o
 - The real page while you type. Click a line on the page and you are in its field.
 - Two designs, four colors each, US Letter and A4, as many pages as you need
 - One-click PDF: real letters you can select and search, tagged headings, working links, usually under 50 KB
+- Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Laptop and phone, down to a 320 pixel screen
 - Accents, Greek and Cyrillic
@@ -19,7 +20,6 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## What comes next
 
-- [ ] Open an old resume (PDF or Word) and have the fields filled in
 - [ ] Four more designs, with font, spacing and "make it one page"
 - [ ] A version for each job, with the words from the ad you haven't used
 - [ ] Cover letters in the same design
@@ -28,8 +28,8 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## What it can't do yet
 
-- **Arabic and other right-to-left writing.** The layout is there, but the font isn't in this repository yet, and some PDF readers mix up numbers when text is copied out.
-- Chinese, Japanese, Korean, Hindi and many other scripts. The app tells you when the page can't show a letter.
+- Scripts other than Latin, Greek and Cyrillic. The app tells you which letters it can't print.
+- The app itself speaks English only.
 - It is tested in Microsoft Edge only. Safari and Firefox haven't been checked.
 
 ## Run it
@@ -51,8 +51,9 @@ Then open http://localhost:4190. The only package is esbuild, which puts the fil
 | File | What it does |
 |---|---|
 | `src/layout.mjs`, `src/designs.mjs` | One layout for screen, 3D sheet and PDF, so what you see is what you get |
-| `src/sfnt.mjs`, `src/bidi.mjs` | Reads the fonts, joins letters, sorts out text that runs both ways |
+| `src/sfnt.mjs`, `src/bidi.mjs` | Reads the fonts, joins letters, sorts out mixed directions |
 | `src/pdf.mjs` | Writes the PDF |
+| `src/file.mjs`, `src/read.mjs` | Gets the text out of a PDF or Word file and sorts it into fields |
 | `src/store.mjs` | Saving, undo, two tabs, a full disk, backup files |
 | `src/sheet.js` | The sheet of paper in 3D, in plain WebGL |
 | `src/app.js` | The editor |

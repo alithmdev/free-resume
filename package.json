@@ -16,6 +16,7 @@
     "check:pdf": "node checks/test-pdf.mjs",
     "check:saving": "node checks/test-save.mjs",
     "check:first": "node checks/test-first.mjs",
+    "check:old": "node checks/old-resumes.mjs && node checks/test-old.mjs",
     "check:sizes": "node checks/test-sizes.mjs"
   },
   "devDependencies": {

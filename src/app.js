@@ -48,7 +48,7 @@ function show() {
   const p = lay(doc); shown = p; if (p.want.length) Promise.allSettled(p.want.map(getFont)).then(r => r.some(x => x.status === 'fulfilled') && show())
   const box = $('#pages'); box.style.setProperty('--ratio', p.w / p.h); while (box.children.length > p.pages.length) box.lastChild.remove(); while (box.children.length < p.pages.length) box.insertAdjacentHTML('beforeend', '<div class="page"></div>')
   p.pages.forEach((_, i) => { const s = svg(p, i, { at }); if (box.children[i].was !== s) { box.children[i].innerHTML = s; box.children[i].was = s } }); clearTimeout(timer); timer = setTimeout(thumbs, 260); if (!root.classList.contains('has')) float.face()
-  const lost = [...new Set(p.lost)].filter(c => c.trim()); if (lost.length && lost.join('') !== show.lost) { show.lost = lost.join(''); toast(`The page can't show ${lost.slice(0, 4).join(' ')} yet.`) }
+  const lost = [...new Set(p.lost)].filter(c => c.trim()); if (lost.length && lost.join('') !== show.lost) { show.lost = lost.join(''); toast(`This app can't print ${lost.length > 4 ? 'these letters' : lost.length > 1 ? 'the letters' : 'the letter'} yet: ${lost.slice(0, 6).join(' ')}${lost.length > 6 ? ' and more' : ''}. They would be missing in the PDF.`) }
 }
 function thumbs() {
   for (const d of Object.keys(DESIGNS)) { const t = $(`#tools [data-design=${d}] .thumb`); if (!t) continue; if (first(d).every(n => fonts[n])) t.innerHTML = svg(lay({ ...doc, look: { ...doc.look, design: d } }), 0, { plain: true }); else Promise.all(first(d).map(getFont)).then(thumbs, () => {}) }
@@ -77,7 +77,7 @@ function form() {
 ${['work', 'education'].map(k => `<section><h2>${LISTS[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button></section>`).join('')}
 <section><h2>Skills</h2>${well('skills', 'With a comma in between', { rows: 2, commas: 1 })}</section>
 ${more.filter(k => doc.resume[k].length).map(k => `<section><h2>${k === 'custom' ? 'Your own sections' : LISTS[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button></section>`).join('')}
-<section class="tail">${more.some(k => !doc.resume[k].length) ? `<div class="adds" style="margin-bottom:30px">${more.filter(k => !doc.resume[k].length).map(k => `<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button>`).join('')}</div>` : ''}<h2>Keep it safe</h2><p>Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.</p><div class="adds"><button type="button" class="add" data-do="backup">Save a backup file</button><button type="button" class="add" data-do="open">Open a backup</button><button type="button" class="add" data-do="clear">Start over</button></div></section>`
+<section class="tail">${more.some(k => !doc.resume[k].length) ? `<div class="adds" style="margin-bottom:30px">${more.filter(k => !doc.resume[k].length).map(k => `<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button>`).join('')}</div>` : ''}<h2>Keep it safe</h2><p>Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.</p><div class="adds"><button type="button" class="add" data-do="backup">Save a backup file</button><button type="button" class="add" data-do="open">Open a backup or an old resume</button><button type="button" class="add" data-do="clear">Start over</button></div></section>`
   for (const t of document.querySelectorAll('#form textarea')) grow(t); $('#write').scrollTop = top
   if (f) { const el = $(`#form [data-f="${f}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(Math.min(sel[0], el.value.length), Math.min(sel[1], el.value.length)) } catch { /* an email field has no caret to set */ } } }
 }
@@ -86,7 +86,7 @@ function status() { $('#saved').innerHTML = store.state === 'saved' ? filled(doc
   const a = $('#alarm'); a.hidden = store.state === 'saved'; if (!a.hidden) a.innerHTML = `${store.state === 'full' ? 'This browser has no room left, so your last changes are not saved.' : 'This browser does not let the app save anything. That happens in private windows.'} Keep this page open and save a backup file.<br><button type="button" data-do="backup">Save a backup file</button>` }
 function put(next, label) { doc = next; store.change(doc, label) }
 function edit(f, v) { const next = structuredClone(doc), k = f.split('.'), last = k.pop(); k.reduce((o, x) => o[x], next.resume)[last] = v; put(next, f) }
-store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { doc = store.doc; form(); tools(); root.classList.toggle('new', false); root.classList.toggle('has', true) } status(); show(); if (why === 'other-tab') toast('Changed in your other tab, and here too.') })
+store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { doc = store.doc; form(); tools(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast('Changed in your other tab, and here too.') })
 
 const F = $('#form')
 F.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f) return; grow(t); edit(f, 'lines' in t.dataset ? t.value.split('\n') : 'commas' in t.dataset ? t.value.replace(/\n+/g, ', ').split(',') : t.value); const d = t.closest('details'); if (d) d.querySelector('summary').innerHTML = cap(d.dataset.k, +d.dataset.i) })
@@ -122,14 +122,15 @@ const float = { on: false, x: 0, y: 0, px: 0, py: 0, came: 0,
 }
 addEventListener('pointermove', e => { float.px = e.clientX / innerWidth * 2 - 1; float.py = e.clientY / innerHeight * 2 - 1 }, { passive: true })
 const rectOf = el => { const r = el.getBoundingClientRect(); return { size: [r.width, r.height], mid: [r.left + r.width / 2, r.top + r.height / 2] } }
-async function start() {
+const startable = () => root.classList.contains('new')
+async function start(filled) {
   root.classList.add('go'); const from = sheet && !sheet.lost && float.on ? structuredClone(sheet.S) : null; float.on = false; root.classList.replace('new', 'has'); form(); show()
   if (from) {
     const to = rectOf(small.matches ? $('#mini') : $('#pages').firstElementChild); if (small.matches) to.size = [27, 35]; $('#desk').classList.add('fly')
     await run(small.matches ? 800 : 1150, k => { const e = ease(k), up = Math.sin(k * Math.PI); pose({ size: [0, 1].map(i => mix(from.size[i], to.size[i], e)), mid: [mix(from.mid[0], to.mid[0], e), mix(from.mid[1], to.mid[1], e) - up * 30], turn: from.turn.map((v, i) => mix(v, 0, e) + (i === 1 ? up * .25 : 0)), wave: mix(1, 0, e), bend: mix(.55, 0, e) + up * .5, time: from.time + k, lit: 1 - ease(clamp(k * 2 - 1, 0, 1)), alpha: small.matches ? clamp((1 - k) * 8, 0, 1) : 1 }) })
     $('#desk').classList.remove('fly'); await wait(40); canvas.classList.remove('on')
   }
-  if (!small.matches) F.querySelector('[data-f=headline]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go')
+  if (!small.matches && !filled) F.querySelector('[data-f=headline]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go')
 }
 async function peel(change) {
   const el = $('#pages').firstElementChild, on = sheet && !sheet.lost && shown && el && !peel.busy && (!small.matches || root.classList.contains('view-page')); if (!on) return change()
@@ -170,7 +171,29 @@ function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</
 let toastTimer; function toast(text, act, f) { const t = $('#toast'); t.innerHTML = `<span>${esc(text)}</span>${act ? `<button type="button">${esc(act)}</button>` : ''}`; if (act) t.lastChild.onclick = () => { t.classList.remove('on'); f() }; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), act ? 9000 : 5500) }
 document.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-view]'); if (!b) return; if (b.dataset.view) { view(b.dataset.view); if (b.dataset.view === 'page') document.activeElement?.blur() } else DO[b.dataset.do](b) })
 addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? 'Already saved. It saves itself while you type.' : 'This browser does not save. Take a backup file.') } })
-$('#file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 1e6) throw Error('This is not a backup from this app'); const fresh = !root.classList.contains('has'); store.openBackup(await f.text()); float.on = false; canvas.classList.remove('on'); if (!fresh) toast('Backup opened.', 'Undo', () => store.undo()) } catch (x) { toast(x.message + '.') } })
+const oldName = document.currentScript.dataset.old, TROUBLE = {
+  locked: 'This PDF asks for a password. Save a copy without one, then open that.', picture: "This PDF is a picture, so there are no letters in it to read. The Word file or the first PDF works.",
+  'old-word': 'This is an old Word file. Open it in Word, save it as .docx, then open that.', large: 'This file is too large. A resume can have up to 15 MB.', broken: 'This file is damaged and could not be read.', unknown: 'This kind of file does not work here. PDF, Word (.docx) and plain text do.' }
+async function openFile(f) {
+  if (!f || openFile.busy) return; openFile.busy = true
+  try {
+    const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(TROUBLE.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
+    if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 1e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast('Backup opened.', 'Undo', () => store.undo()); return }
+    const slow = setTimeout(() => toast('Reading your resume.'), 250); let x; try { const { oldResume } = await import(new URL(oldName, document.baseURI).href); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
+    if (x.trouble) return toast(TROUBLE[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast('There was no text in this file.')
+    for (const k in open) delete open[k]; const fly = fresh && startable(); store.replace({ resume: x.resume, look: doc.look }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await start(true) }
+    toast(x.left.length ? 'Your resume is in. A few lines found no place, they are at the top.' : 'Your resume is in. Read it over once.', fresh ? '' : 'Undo', () => { leftOver([]); store.undo() })
+  } catch (x) { toast(/import|fetch|load/i.test(x.message) ? 'The part that reads files did not load. Check your connection and try again.' : x.message + '.') } finally { openFile.busy = false }
+}
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f) })
+// Drop a file anywhere.
+let over; const files = e => [...e.dataTransfer?.types ?? []].includes('Files')
+addEventListener('dragover', e => { if (!files(e)) return; e.preventDefault(); $('#drop').classList.add('on'); clearTimeout(over); over = setTimeout(() => $('#drop').classList.remove('on'), 160) })
+addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); clearTimeout(over); $('#drop').classList.remove('on'); openFile(e.dataTransfer.files[0]) })
+// Lines of the old resume that fit nowhere are shown until somebody decides. Nothing disappears quietly.
+let left = []; try { left = JSON.parse(sessionStorage.left ?? '[]') } catch { /* off */ }
+function leftOver(L = left) { left = L; try { sessionStorage.left = JSON.stringify(L) } catch { /* off */ } const b = $('#left'); b.hidden = !L.length; b.innerHTML = L.length ? `<b>${L.length === 1 ? 'This line' : `These ${L.length} lines`} from your old resume found no place</b><ul>${L.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul><div class="adds"><button type="button" data-left="keep">Keep in a section</button><button type="button" class="add" data-left="drop">Leave out</button></div>` : '' }
+$('#left').addEventListener('click', e => { const b = e.target.closest('[data-left]'); if (!b) return; const was = left; if (b.dataset.left === 'keep') { const next = structuredClone(doc); next.resume.custom.push({ title: 'More', items: was.slice(0, 100) }); open.custom = next.resume.custom.length - 1; put(next, ''); form() } leftOver([]); toast(b.dataset.left === 'keep' ? 'They are in a section called More, at the end.' : 'Left out.', 'Undo', () => { if (b.dataset.left === 'keep') store.undo(); leftOver(was) }) })
 const N = $('#start input'); N.addEventListener('input', () => { const next = structuredClone(doc); next.resume.name = N.value; put(next, 'name') })
 $('#start').addEventListener('submit', e => { e.preventDefault(); if (!N.value.trim()) return N.focus(); start() })
 // On a phone the keyboard takes half the screen, so the bar steps aside while you write.
@@ -179,6 +202,6 @@ const typing = () => root.classList.toggle('typing', small.matches && !!document
 async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { const t = new TextDecoder().decode(await zip(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))); if (JSON.stringify(cleanDoc(JSON.parse(t).doc)) !== JSON.stringify(doc)) store.openBackup(t); toast('Your resume came along. Download it here.') } catch { toast('The resume in this link could not be read.'); if (!doc.resume.name) root.classList.replace('has', 'new') } }
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
-tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive()
+leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive()
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
 window.app = { store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

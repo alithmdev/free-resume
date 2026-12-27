@@ -39,7 +39,7 @@ const NAMES = { en: { summary: 'Summary', work: 'Work experience', education: 'E
 export const DESIGNS = {
   classic: {
     name: 'Classic', margin: { top: 50, bottom: 50, side: 58 },
-    faces: { text: ['serif', 'more', 'local/arab'], bold: ['serif-b', 'more-b', 'local/arab-b'], soft: ['serif-i', 'more', 'local/arab'] },
+    faces: { text: ['serif', 'more'], bold: ['serif-b', 'more-b'], soft: ['serif-i', 'more'] },
     colors: { ink: '#161a22', blue: '#1f3fd1', wine: '#8a1c3b', green: '#0f5f4a' },
     draw(c) {
       const { r, put, tidy: t, color, width, measure } = c, line = { h: .75, color: color === INK ? '#9aa1b1' : color }
@@ -52,7 +52,7 @@ export const DESIGNS = {
   },
   bold: {
     name: 'Bold', margin: { top: 46, bottom: 46, side: 46 },
-    faces: { text: ['sans', 'viet', 'more', 'local/arab'], bold: ['sans-b', 'viet-b', 'more-b', 'local/arab-b'], big: ['big', 'viet-b', 'more-b', 'local/arab-b'] },
+    faces: { text: ['sans', 'viet', 'more'], bold: ['sans-b', 'viet-b', 'more-b'], big: ['big', 'viet-b', 'more-b'] },
     colors: { blue: '#2036c9', ink: '#161a22', wine: '#8a1c3b', green: '#0b5a47' },
     draw(c) {
       const { r, put, tidy: t, color, width, measure, head } = c, name = t(r.name), size = Math.max(30, Math.min(58, 58 * width / Math.max(1, measure(name, 'big', 58)))), white = '#ffffff'
