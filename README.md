@@ -12,6 +12,7 @@ Type your name and the page is there. Write on one side, see the finished page o
 - Six designs, all in one column so the programs companies use can read them. Colors, your own color, five other fonts, letter size and spacing by hand, US Letter and A4
 - "Make it one page" finds the largest letters and spacing that fit. If it can't fit at a size people can read, it tells you how many lines are too many
 - One-click PDF: real letters you can select and search, tagged headings, working links, usually under 50 KB
+- Word file with real styles, for sites that ask for one, and plain text to copy into forms
 - Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Laptop and phone, down to a 320 pixel screen
@@ -26,7 +27,6 @@ Type your name and the page is there. Write on one side, see the finished page o
 - [ ] A version for each job, with the words from the ad you haven't used
 - [ ] Cover letters in the same design
 - [ ] A board for your applications
-- [ ] Word and plain text downloads
 
 ## What it can't do yet
 
@@ -56,12 +56,13 @@ Then open http://localhost:4190. The only package is esbuild, which puts the fil
 | `src/sfnt.mjs`, `src/bidi.mjs` | Reads the fonts, joins letters, sorts out mixed directions |
 | `src/pdf.mjs` | Writes the PDF |
 | `src/file.mjs`, `src/read.mjs` | Gets the text out of a PDF or Word file and sorts it into fields |
+| `src/word.mjs`, `src/take.mjs` | The Word file and the plain text |
 | `src/store.mjs` | Saving, undo, two tabs, a full disk, backup files |
 | `src/sheet.js` | The sheet of paper in 3D, in plain WebGL |
 | `src/app.js` | The editor |
 
 ## Licenses
 
-The code is under the [MIT license](LICENSE). The fonts are cut down to the letters a resume needs, renamed, and stay under the SIL Open Font License: Lora, Instrument Sans, Bricolage Grotesque, Work Sans and Liberation Sans. Their licenses are in [`fonts/licenses`](fonts/licenses).
+The code is under the [MIT license](LICENSE). The fonts are cut down to the letters a resume needs, renamed, and stay under the SIL Open Font License: Lora, Crimson Pro, Instrument Sans, Work Sans, Bricolage Grotesque, Gloock, Outfit and Liberation Sans. Their licenses are in [`fonts/licenses`](fonts/licenses).
 
 Made by [Alithm](https://alithm.dev). Something broken? [Open an issue](https://github.com/alithmdev/free-resume/issues), with a made-up resume please, not your own.

@@ -8,6 +8,8 @@ import { toPdf } from './pdf.mjs'
 import { svg, paint, esc, family } from './draw.js'
 import { makeSheet } from './sheet.js'
 
+// Parts that are only sent when somebody needs them.
+const PARTS = document.currentScript.dataset.parts.split(' '), part = n => import(new URL(PARTS.find(f => f.startsWith(n + '-')), document.baseURI).href)
 const root = document.documentElement, $ = s => document.querySelector(s), KEY = 'alithm.resume', small = matchMedia('(max-width:999px)'), calm = root.classList.contains('calm')
 const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t
 
@@ -90,7 +92,7 @@ $('#style').addEventListener('click', async e => {
   const { font, color, paper } = e.target.closest('button')?.dataset ?? {}; if (font !== undefined) { try { await Promise.all(first(doc.look.design, font).map(getFont)) } catch { return toast(W.say.letters) } relook(l => l.font = font, '') } else if (color) relook(l => l.colors[l.design] = color, 'color'); else if (paper) relook(l => l.paper = paper, ''); else return; tools(); thumbs()
 })
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#style,.how')) openStyle(false) })
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#style').hidden) { openStyle(false); $('.how').focus() } })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ways').hidden) { openWays(false); $('#more').focus() } else if (e.key === 'Escape' && !$('#style').hidden) { openStyle(false); $('.how').focus() } })
 
 /* The writing side */
 const get = f => f.split('.').reduce((o, k) => o?.[k], doc.resume)
@@ -187,13 +189,21 @@ const called = end => { const n = doc.resume.name.normalize('NFC').trim().replac
 const app = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV/.test(navigator.userAgent) ? 'Facebook' : /TikTok|musical_ly|Bytedance/i.test(navigator.userAgent) ? 'TikTok' : ''
 async function pdfBytes() { let p; for (let i = 0; i < 4; i++) { await Promise.all(first(doc.look.design).map(getFont)); p = lay(doc, false); if (!p.want.length) break; await Promise.allSettled(p.want.map(getFont)) } const n = doc.resume.name.trim(); return { lost: p.lost, bytes: await toPdf(p, fonts, { title: W.file.title(n), author: n, lang: W.lang }) } }
 const zip = async (b, way) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(way)).arrayBuffer()), b64 = b => btoa(Array.from(b, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const nothing = () => !filled({ ...doc.resume, work: [], education: [], projects: [], custom: [] }) && !doc.resume.work.some(filled) && (toast(W.say.nothing), true)
+function openWays(on) { const b = $('#ways'); if (b.hidden === !on) return; b.innerHTML = W.ways.map(([k, h, p]) => `<button type="button" data-do="${k}"><b>${h}</b><span>${p}</span></button>`).join(''); b.hidden = !on; $('#more').setAttribute('aria-expanded', on) }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#give')) openWays(false) })
+const TYPE = { word: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', text: 'text/plain;charset=utf-8' }
+// A file: straight to the downloads, or through the share sheet where an app's own browser can't save.
+async function hand(bytes, type, name) { if (app) { const file = new File([bytes], name, { type }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return false } catch (e) { if (e.name === 'AbortError') return false } } carry(); return false } giving(bytes, type, name); return true }
+async function save(kind) { openWays(false); if (nothing()) return; const l = { ...doc, look: { ...doc.look, size: shown.size, space: shown.space } }; try { const bytes = await (await part('take'))[kind](l, W.heads, W.locale), name = called(W.file[kind]); if (await hand(bytes, TYPE[kind], name)) toast(kind === 'word' ? W.say.gotWord(name) : W.say.gotText(name)) } catch (e) { console.error(e); toast(W.say.takeFail, W.say.again, () => save(kind)) } }
 const DO = {
+  more() { openWays($('#ways').hidden) }, word: () => save('word'), text: () => save('text'),
+  async copy() { openWays(false); if (nothing()) return; const t = part('take').then(m => m.text(doc, W.heads, W.locale)); try { if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': t.then(x => new Blob([x], { type: 'text/plain' })) })]); else await navigator.clipboard.writeText(await t); toast(W.say.copied) } catch { save('text') } },
   async pdf(b) {
-    if (!filled({ ...doc.resume, work: [], education: [], projects: [], custom: [] }) && !doc.resume.work.some(filled)) return toast(W.say.nothing)
+    openWays(false); if (nothing()) return; b = $('#get')
     b.disabled = true; try {
-      const { bytes, lost } = await pdfBytes(), name = called(W.file.pdf), file = new File([bytes], name, { type: 'application/pdf' })
-      if (app) { if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return } catch (e) { if (e.name === 'AbortError') return } } return carry() }
-      giving(bytes, 'application/pdf', name); toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')))
+      const { bytes, lost } = await pdfBytes(), name = called(W.file.pdf)
+      if (await hand(bytes, 'application/pdf', name)) toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')))
     } catch (e) { console.error(e); toast(W.say.pdfFail, W.say.again, () => DO.pdf(b)) } finally { b.disabled = false }
   },
   undo() { store.undo() }, redo() { store.redo() },
@@ -209,13 +219,13 @@ function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</
 let toastTimer; function toast(text, act, f) { const t = $('#toast'); t.innerHTML = `<span>${esc(text)}</span>${act ? `<button type="button">${esc(act)}</button>` : ''}`; if (act) t.lastChild.onclick = () => { t.classList.remove('on'); f() }; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), act ? 9000 : 5500) }
 document.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-view]'); if (!b) return; if (b.dataset.view) { view(b.dataset.view); if (b.dataset.view === 'page') document.activeElement?.blur() } else DO[b.dataset.do](b) })
 addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? W.say.saved : W.say.unsaved) } })
-const oldName = document.currentScript.dataset.old, WHY = [[/not a backup|expected format/, W.old.notOurs], [/newer version/, W.old.newer], [/import|fetch|load/i, W.old.part], [/KB or smaller/, W.old.large]]
+const WHY = [[/not a backup|expected format/, W.old.notOurs], [/newer version/, W.old.newer], [/import|fetch|load/i, W.old.part], [/KB or smaller/, W.old.large]]
 async function openFile(f) {
   if (!f || openFile.busy) return; openFile.busy = true
   try {
     const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(W.old.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
     if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 1e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
-    const slow = setTimeout(() => toast(W.old.reading), 250); let x; try { const { oldResume } = await import(new URL(oldName, document.baseURI).href); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
+    const slow = setTimeout(() => toast(W.old.reading), 250); let x; try { const { oldResume } = await part('old'); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
     if (x.trouble) return toast(W.old[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast(W.old.none)
     for (const k in open) delete open[k]; const fly = fresh && startable(); store.replace({ resume: x.resume, look: doc.look }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await start(true) }
     toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); store.undo() })

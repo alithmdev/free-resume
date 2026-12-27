@@ -4,6 +4,8 @@ out/
 checks/local.json
 web/app-*.js
 web/old-*.js
+web/take-*.js
+web/match-*.js
 web/index.html
 web/fonts/
 *.vbs

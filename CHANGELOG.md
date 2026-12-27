@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Word download with real styles in the look of each design, plain text to copy or save
 - Four more designs: Press, Margin, Stripe and Compact
 - Font, your own color, letter size and spacing by hand
 - Make it one page

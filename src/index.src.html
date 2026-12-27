@@ -35,13 +35,13 @@
     <div id="form"></div>
   </section>
   <div id="dock"><div id="style" class="tray" hidden></div><div id="tools" class="tray" role="toolbar" aria-label="{looks}"></div>
-  <nav id="bar"><div class="two"><button type="button" data-view="write"><b>{write}</b></button><button type="button" data-view="page"><span id="mini"></span><b>{sheet}</b></button></div><button type="button" id="get" data-do="pdf">{pdf}</button></nav></div>
+  <nav id="bar"><div class="two"><button type="button" data-view="write"><b>{write}</b></button><button type="button" data-view="page"><span id="mini"></span><b>{sheet}</b></button></div><div id="give"><button type="button" id="get" data-do="pdf">{pdf}</button><button type="button" id="more" data-do="more" aria-haspopup="true" aria-expanded="false" aria-controls="ways" aria-label="{ways}"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><div id="ways" hidden></div></div></nav></div>
 </main>
 <div id="toast" role="status"></div>
 <dialog id="ask"></dialog>
 <input type="file" id="file" accept=".pdf,.docx,.txt,.rtf,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/rtf,application/json" hidden>
 <div id="drop" aria-hidden="true"><b>{drop}</b></div>
-<script src="__APP__" data-old="__OLD__"></script>
+<script src="__APP__" data-parts="__PARTS__"></script>
 <i id="ready"></i>
 </body>
 </html>

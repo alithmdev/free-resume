@@ -1,12 +1,12 @@
 // Every word of the app in English. A new language is a copy of this file. {curly} names in index.src.html come from `page`.
 const s = (n, one, many) => n === 1 ? one : many
 export default {
-  lang: 'en',
+  lang: 'en', locale: 'en-US',
   page: {
     title: 'Resume | Alithm', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
     h1: 'Your resume.<br> Free to the end.', say: 'Type your name and the page is there. No account, no card at the download, and what you write stays on this device.', name: 'Your name', start: 'Start',
     old: 'Open your old resume', oldNote: 'PDF or Word, or a backup file', drop: 'Let go to open it',
-    writing: 'Your resume', undo: 'Undo', redo: 'Redo', looks: 'How the page looks', write: 'Write', sheet: 'Page', pdf: 'Download PDF',
+    writing: 'Your resume', undo: 'Undo', redo: 'Redo', looks: 'How the page looks', write: 'Write', sheet: 'Page', pdf: 'Download<span> PDF</span>', ways: 'Other ways to take it',
   },
   // Headings printed on the resume itself.
   heads: { summary: 'Summary', work: 'Work experience', education: 'Education', skills: 'Skills', projects: 'Projects', more: 'More' },
@@ -40,10 +40,12 @@ export default {
     letters: 'The letters for this design did not load. Check your connection.', design: 'That design did not load. Check your connection and try again.',
     lost: (n, L) => `This app can't print ${n > 4 ? 'these letters' : s(n, 'the letter', 'the letters')} yet: ${L}${n > 6 ? ' and more' : ''}. They would be missing in the PDF.`,
     nothing: 'Write your name first, then there is something to download.', got: (name, kb, lost) => `${name}, ${kb} KB. It's in your downloads.${lost ? ` Left out: ${lost}` : ''}`, pdfFail: 'The PDF could not be made. Your writing is safe.',
+    gotWord: name => `${name} is in your downloads. Word uses its own fonts, so look it over once.`, gotText: name => `${name} is in your downloads.`, copied: 'All of it is copied. Paste it where you need it.', takeFail: 'That did not work. Your writing is safe.',
     clear: ['Start over?', 'The page becomes empty. Undo brings this one back.', 'Start over'], empty: 'Empty page.',
     inApp: app => [`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.'], came: 'Your resume came along. Download it here.', cameBroken: 'The resume in this link could not be read.',
   },
-  file: { pdf: 'Resume.pdf', backup: 'resume-backup.json', title: name => name ? `${name}, resume` : 'Resume' },
+  ways: [['pdf', 'PDF', 'Looks exactly like this page. Send this one.'], ['word', 'Word', 'To change it in Word, or when a site asks for it.'], ['copy', 'Copy the text', 'For forms that want it pasted in.'], ['text', 'Text file', 'Only words, no design.']],
+  file: { word: 'Resume.docx', text: 'Resume.txt', pdf: 'Resume.pdf', backup: 'resume-backup.json', title: name => name ? `${name}, resume` : 'Resume' },
   old: {
     reading: 'Reading your resume.', none: 'There was no text in this file.', done: 'Your resume is in. Read it over once.', doneLeft: 'Your resume is in. A few lines found no place, they are at the top.', backup: 'Backup opened.', part: 'The part that reads files did not load. Check your connection and try again.',
     left: n => `${s(n, 'This line', `These ${n} lines`)} from your old resume found no place`, keep: 'Keep in a section', drop: 'Leave out', more: 'More', kept: 'They are in a section called More, at the end.', dropped: 'Left out.',
