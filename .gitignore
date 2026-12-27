@@ -19,3 +19,7 @@ web/help/
 web/privacy/
 web/pictures/
 web/link.jpg
+desktop/target/
+desktop/icons/
+desktop/gen/
+desktop/node_modules/

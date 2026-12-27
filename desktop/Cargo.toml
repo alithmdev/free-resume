@@ -1,0 +1,29 @@
+[package]
+name = "free-resume"
+version = "0.2.0"
+description = "Write your resume, see the real page while you type, save a PDF with real text."
+authors = ["Alithm"]
+license = "MIT"
+repository = "https://github.com/alithmdev/free-resume"
+edition = "2021"
+rust-version = "1.90"
+
+[features]
+# Only for the check on GitHub's machines: the app fills itself with a made-up resume, saves every kind of file into a folder and closes. The released app is built without it.
+check = []
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", features = [] }
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-opener = "=2.7.3"
+serde_json = "=1.0.157"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

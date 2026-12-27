@@ -1,0 +1,90 @@
+name: Desktop app
+# Builds the installers for Windows, Mac and Linux, starts the app on each of them and lets it save its files.
+on:
+  push:
+    branches: [desktop]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: windows, args: '' }
+          - { os: macos-15, name: mac, args: '--target universal-apple-darwin' }
+          - { os: ubuntu-22.04, name: linux, args: '' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUST: 1.100.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Tools
+        run: |
+          rustup toolchain install $RUST --profile minimal --no-self-update
+          rustup default $RUST
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add x86_64-apple-darwin aarch64-apple-darwin; fi
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q; sudo apt-get install -qy libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils xvfb imagemagick; fi
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix desktop
+      - name: The app and its own tests
+        run: |
+          npm test
+          node build.mjs
+      - name: Icons
+        working-directory: desktop
+        run: npx --no-install tauri icon ../assets/icon-512.png -o icons
+      - name: Check the window
+        working-directory: desktop
+        run: |
+          if [ -f Cargo.lock ]; then L=--locked; fi
+          cargo test $L
+          npx --no-install tauri build --ci --debug --no-bundle --features check -- $L
+      - name: Start it and save every kind of file
+        run: |
+          case "$RUNNER_OS" in
+            Windows) node checks/desktop.mjs desktop/target/debug/free-resume.exe;;
+            macOS) node checks/desktop.mjs desktop/target/debug/free-resume;;
+            Linux) xvfb-run -a -s "-screen 0 1400x900x24" node checks/desktop.mjs desktop/target/debug/free-resume;;
+          esac
+      - name: Installers
+        working-directory: desktop
+        run: |
+          if [ -f Cargo.lock ]; then L=--locked; fi
+          npx --no-install tauri build --ci ${{ matrix.args }} -- $L
+      - name: Install and use the finished Windows app
+        if: runner.os == 'Windows'
+        run: node checks/desktop-installed.mjs "$(ls desktop/target/release/bundle/nsis/*-setup.exe)"
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p give look
+          cp desktop/Cargo.lock look/ || true
+          cp out/*.png look/ || true
+          cp out/desktop/* look/ || true
+          find desktop/target -path '*/release/bundle/*' -type f \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} give/ \; || true
+          ls -la give look
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: look-${{ matrix.name }}
+          path: look
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: give-${{ matrix.name }}
+          path: give
+          if-no-files-found: error

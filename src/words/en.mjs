@@ -67,6 +67,7 @@ export default {
     letters: 'The letters for this design did not load. Check your connection.', design: 'That design did not load. Check your connection and try again.',
     lost: (n, L) => `This app can't print ${n > 4 ? 'these letters' : s(n, 'the letter', 'the letters')} yet: ${L}${n > 6 ? ' and more' : ''}. They would be missing in the PDF.`,
     nothing: 'Write your name first, then there is something to download.', got: (name, kb, lost) => `${name}, ${kb} KB. It's in your downloads.${lost ? ` Left out: ${lost}` : ''}`, pdfFail: 'The PDF could not be made. Your writing is safe.',
+    kept: name => `Saved as ${name}.`, keptPdf: (name, kb, lost) => `Saved as ${name}, ${kb} KB.${lost ? ` Left out: ${lost}` : ''}`,
     gotWord: name => `${name} is in your downloads. Word uses its own fonts, so look it over once.`, gotText: name => `${name} is in your downloads.`, copied: 'All of it is copied. Paste it where you need it.', takeFail: 'That did not work. Your writing is safe.',
     clear: ['Start over?', 'The page becomes empty. Undo brings this one back.', 'Start over'], empty: 'Empty page.',
     inApp: app => [`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.'], came: 'Your resume came along. Download it here.', cameBroken: 'The resume in this link could not be read.',

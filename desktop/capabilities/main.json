@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The page gets no rights of its own. It can only call save_file, and that opens the save window of the computer.",
+  "windows": ["main"],
+  "permissions": []
+}

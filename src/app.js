@@ -184,7 +184,7 @@ const go = (n, state) => { const was = jobs(doc).find(x => x.job.n === n); if (!
 document.addEventListener('change', e => { const { state, day } = e.target.dataset; if (state) go(+state, e.target.value); else if (day) { put(setDay(doc, +day, e.target.value), 'day' + day); const s = e.target.closest('.job')?.querySelector('small'), x = s && jobs(doc).find(x => x.job.n === +day); if (x) { s.textContent = Board.line(x.job, W, Board.today()); s.classList.toggle('wait', Board.quiet(x.job, Board.today())) } } })
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-kept],[data-go]'); if (!b) return; if (b.dataset.go) { const n = +b.dataset.go; leave(); if (n !== doc.job?.n) turn(openVersion(doc, n)); return void $(`#vers [data-version="${n}"]`)?.focus({ preventScroll: true }) }
-  const x = jobs(doc).find(x => x.job.n === +b.dataset.kept), letter = 'letter' in b.dataset, d = { ...x.job.sent, job: x.job }; try { const { bytes } = await pdfBytes(d, letter), name = called((letter ? W.file.letter : W.file).pdf, d); if (await hand(bytes, 'application/pdf', name)) toast(W.board.gave(name)) } catch (e) { console.error(e); toast(W.say.pdfFail) }
+  const x = jobs(doc).find(x => x.job.n === +b.dataset.kept), letter = 'letter' in b.dataset, d = { ...x.job.sent, job: x.job }; try { const { bytes } = await pdfBytes(d, letter), name = called((letter ? W.file.letter : W.file).pdf, d); const got = await hand(bytes, 'application/pdf', name); if (got) toast(desk ? W.say.kept(got) : W.board.gave(name)) } catch (e) { console.error(e); toast(W.say.pdfFail) }
 })
 let held = 0; const col = e => held ? e.target.closest?.('.col') : null, mark = c => { for (const x of BD.querySelectorAll('.col')) x.classList.toggle('over', x === c) }
 BD.addEventListener('dragstart', e => { const j = e.target.closest?.('.job'); if (!j) return; held = +j.dataset.job; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', j.querySelector('strong').textContent); requestAnimationFrame(() => j.classList.add('held')) })
@@ -271,9 +271,11 @@ function openWays(on) { const b = $('#ways'); if (b.hidden === !on) return; b.in
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#give')) openWays(false) })
 const TYPE = { word: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', text: 'text/plain;charset=utf-8' }
 // A file: straight to the downloads, or through the share sheet where an app's own browser can't save.
-async function hand(bytes, type, name) { if (app) { const file = new File([bytes], name, { type }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return false } catch (e) { if (e.name === 'AbortError') return false } } carry(); return false } giving(bytes, type, name); return true }
+// In the installed app the window asks where to put it, and desk.save says how it was named. Nothing comes back when the window was closed.
+const desk = window.__TAURI_INTERNALS__ && { save: (bytes, name) => window.__TAURI_INTERNALS__.invoke('save_file', bytes, { headers: { name: encodeURIComponent(name) } }) }
+async function hand(bytes, type, name) { if (desk) return desk.save(bytes, name); if (app) { const file = new File([bytes], name, { type }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return false } catch (e) { if (e.name === 'AbortError') return false } } carry(); return false } giving(bytes, type, name); return true }
 const ends = k => (onLetter() ? W.file.letter : W.file)[k]
-async function save(kind) { openWays(false); if (nothing()) return; const l = { ...doc, look: { ...doc.look, size: shown.size, space: shown.space }, sheet: onLetter() ? letterPage(doc.letter, W.letter, doc.resume.name) : null }; try { const bytes = await (await part('take'))[kind](l, W.heads, W.locale), name = called(ends(kind)); if (await hand(bytes, TYPE[kind], name)) toast(kind === 'word' ? W.say.gotWord(name) : W.say.gotText(name)) } catch (e) { console.error(e); toast(W.say.takeFail, W.say.again, () => save(kind)) } }
+async function save(kind) { openWays(false); if (nothing()) return; const l = { ...doc, look: { ...doc.look, size: shown.size, space: shown.space }, sheet: onLetter() ? letterPage(doc.letter, W.letter, doc.resume.name) : null }; try { const bytes = await (await part('take'))[kind](l, W.heads, W.locale), name = called(ends(kind)); const got = await hand(bytes, TYPE[kind], name); if (got) toast(desk ? W.say.kept(got) : kind === 'word' ? W.say.gotWord(name) : W.say.gotText(name)) } catch (e) { console.error(e); toast(W.say.takeFail, W.say.again, () => save(kind)) } }
 const DO = {
   more() { openWays($('#ways').hidden) }, word: () => save('word'), text: () => save('text'),
   async copy() { openWays(false); if (nothing()) return; const t = part('take').then(m => m.text({ ...doc, sheet: onLetter() ? letterPage(doc.letter, W.letter, doc.resume.name) : null }, W.heads, W.locale)); try { if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': t.then(x => new Blob([x], { type: 'text/plain' })) })]); else await navigator.clipboard.writeText(await t); toast(W.say.copied) } catch { save('text') } },
@@ -281,7 +283,7 @@ const DO = {
     openWays(false); if (nothing()) return; b = $('#get')
     b.disabled = true; try {
       const { bytes, lost } = await pdfBytes(), name = called(ends('pdf'))
-      if (await hand(bytes, 'application/pdf', name)) toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')), ...doc.job?.state === 'saved' ? [W.board.sentIt, () => go(doc.job.n, 'sent')] : [])
+      const got = await hand(bytes, 'application/pdf', name); if (got) toast((desk ? W.say.keptPdf : W.say.got)(desk ? got : name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')), ...doc.job?.state === 'saved' ? [W.board.sentIt, () => go(doc.job.n, 'sent')] : [])
     } catch (e) { console.error(e); toast(W.say.pdfFail, W.say.again, () => DO.pdf(b)) } finally { b.disabled = false }
   },
   draftLetter() { const next = structuredClone(doc); next.letter.body = draftLetter(doc.resume, doc.job, W.letter); put(next, ''); form(); toast(W.letter.drafted, W.say.undo, () => store.undo()) },
@@ -293,7 +295,7 @@ const DO = {
   board() { history.pushState({ jobs: 1 }, ''); showBoard(true) }, boardClose: () => leave(), boardAdd() { leave(); view('write'); DO.forJob() },
   dropVersion() { turn(dropVersion(doc)); toast(W.jobs.gone, W.say.undo, () => store.undo()) },
   undo() { store.undo() }, redo() { store.redo() },
-  backup() { giving(store.backup(), 'application/json', called(W.file.backup)) },
+  async backup() { const name = called(W.file.backup), text = store.backup(); if (!desk) return giving(text, 'application/json', name); try { const got = await desk.save(new TextEncoder().encode(text), name); if (got) toast(W.say.kept(got)) } catch (e) { console.error(e); toast(W.say.takeFail) } },
   open() { $('#file').click() },
   style() { openStyle($('#style').hidden) },
   one() { relook(l => l.one = true, ''); tools() },
@@ -338,7 +340,7 @@ async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
 // Kept on the device for days without internet, once somebody really writes here. Firefox would ask a question first, so it is left alone there.
-let staying = false; function stay() { if (staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register(TOP + 'sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
+let staying = false; function stay() { if (desk || staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register(TOP + 'sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
 leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true); stay()
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
 window.app = { wears: () => float.worn, store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

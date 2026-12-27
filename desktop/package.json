@@ -1,0 +1,7 @@
+{
+  "name": "free-resume-desktop",
+  "private": true,
+  "license": "MIT",
+  "description": "Only the tool that puts the installers together. The app itself is in ../src and src/main.rs.",
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" }
+}
