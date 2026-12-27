@@ -76,7 +76,11 @@ jobs:
           cp desktop/Cargo.lock look/ || true
           cp out/*.png look/ || true
           cp out/desktop/* look/ || true
-          find desktop/target -path '*/release/bundle/*' -type f \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} give/ \; || true
+          V=$(node -p "require('./package.json').version")
+          for e in exe dmg AppImage deb; do
+            case $e in exe) s=Windows;; dmg) s=Mac;; *) s=Linux;; esac
+            find desktop/target -path '*/release/bundle/*' -type f -name "*.$e" -exec cp {} "give/Free-Resume-$V-$s.$e" \; || true
+          done
           ls -la give look
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -88,3 +92,36 @@ jobs:
           name: give-${{ matrix.name }}
           path: give
           if-no-files-found: error
+  release:
+    # A version tag leaves a draft with the tested files. A person looks at it before it is public.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: give-*
+          merge-multiple: true
+          path: give
+      - name: Same version everywhere, and the sums
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          test "$V" = "$(node -p "require('./package.json').version")"
+          grep -qx "version = \"$V\"" desktop/Cargo.toml
+          test "$V" = "$(node -p "require('./desktop/tauri.conf.json').version")"
+          cd give && test "$(ls | wc -l)" = 4 && sha256sum * | tee SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: give/*
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" give/* --draft --verify-tag --title "Free Resume ${GITHUB_REF_NAME#v}" --notes-file "docs/notes/${GITHUB_REF_NAME#v}.md"

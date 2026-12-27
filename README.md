@@ -1,10 +1,32 @@
 # Free Resume
 
-**Version 0.1.** **Use it here: [alithm.dev/resume](https://alithm.dev/resume/).** In English, tested in Edge.
+**Version 0.2.** **Use it here: [alithm.dev/resume](https://alithm.dev/resume/)**, or [**install it**](https://github.com/alithmdev/free-resume/releases/latest) on Windows, Mac or Linux. In English.
 
 <img src="docs/app.webp" width="960" alt="Typing a name puts it on a floating sheet of paper. Scrolling turns the sheet from design to design. It flies into the editor, fills up, changes its design, and ends on a board of job applications.">
 
-Type your name and the page is there. Write on one side, see the finished page on the other, download a PDF with real text. No account, no payment at the download, and your resume isn't uploaded. It is saved in your own browser.
+Type your name and the page is there. Write on one side, see the finished page on the other, download a PDF with real text. No account, no payment at the download, and your resume isn't uploaded. It is saved in your own browser, or in the app on your own computer.
+
+## Install it
+
+The same app in its own window. It never needs the internet, and it asks you where to save each file. Take the file for your computer from the [latest release](https://github.com/alithmdev/free-resume/releases/latest):
+
+| Your computer | File |
+|---|---|
+| Windows 10 or 11 | `Free-Resume-…-Windows.exe` |
+| Mac with macOS 13.3 or newer, Apple or Intel (tried on macOS 15) | `Free-Resume-…-Mac.dmg` |
+| Linux | `Free-Resume-…-Linux.AppImage`, or the `.deb` for Ubuntu 22.04, Debian 12 and newer |
+
+**Your computer will warn you.** The files aren't signed, because a certificate costs money every year. So Windows says it doesn't know who made this, and a Mac refuses to open it at first. That warning is right to be careful. Leave your protection on. If you don't want to go past it, use [the website](https://alithm.dev/resume/), it's the same app.
+
+You can check that a file is really ours. Its sum has to be the one in `SHA256SUMS.txt` next to it:
+
+```powershell
+Get-FileHash Free-Resume-0.2.0-Windows.exe
+```
+
+Or ask GitHub if the file was built from this code: `gh attestation verify Free-Resume-0.2.0-Windows.exe --repo alithmdev/free-resume`
+
+The app and the website each keep their own resume. To move one over, save a backup file here and open it there.
 
 ## What works now
 
@@ -39,7 +61,8 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 - Scripts other than Latin, Greek and Cyrillic. The app tells you which letters it can't print.
 - The app itself speaks English only.
-- It is tested in Microsoft Edge only. Safari and Firefox haven't been checked.
+- The website is tested in Microsoft Edge only. Safari and Firefox haven't been checked.
+- The installed app doesn't update itself. New versions are on the release page.
 
 ## Run it
 
@@ -69,6 +92,8 @@ Then open http://localhost:4190. The only package is esbuild, which puts the fil
 | `src/app.js` | The editor |
 | `src/front.mjs`, `pages.mjs` | The front pages and the sheet that turns while you scroll |
 | `policy.mjs` | What a page may do in the browser: only our own code, no other address |
+| `desktop/` | The installed app: a window around the same pages, made with [Tauri](https://tauri.app). It can do one thing more, open the save window |
+| `.github/workflows/desktop.yml` | Builds the installers on GitHub's machines and tries them there |
 | `src/words/` | Every word of the app and the pages |
 
 ## Licenses
