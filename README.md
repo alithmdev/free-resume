@@ -19,6 +19,7 @@ Type your name and the page is there. Write on one side, see the finished page o
 - Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Works without internet once you have used it, and can be put on the home screen like an app
+- A page for every design and one for cover letters. Start there and the app opens with it
 - Laptop and phone, down to a 320 pixel screen
 - Accents, Greek and Cyrillic
 
@@ -32,7 +33,6 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## What comes next
 
-- [ ] A page for every design, and one for cover letters
 - [ ] Spanish, then Portuguese and German
 
 ## What it can't do yet

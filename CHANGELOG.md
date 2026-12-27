@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Front pages: scroll and the sheet turns from design to design. A page for each design, one for cover letters, help and privacy
+- Fixed: after a reload, the back button of the browser could change the address and not the page
 - Opens and works without internet after the first use, and can be put on the home screen. A new version only fetches what changed
 - A board of all your jobs with days, notes and a copy of what was sent. After a download one tap marks the job as sent
 - Cover letters in all six designs, one per job version, as PDF, Word and text

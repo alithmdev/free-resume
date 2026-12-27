@@ -12,7 +12,9 @@ import { svg, paint, esc, family } from './draw.js'
 import { makeSheet } from './sheet.js'
 
 // Parts that are only sent when somebody needs them.
-const PARTS = document.currentScript.dataset.parts.split(' '), part = n => import(new URL(PARTS.find(f => f.startsWith(n + '-')), document.baseURI).href)
+const PARTS = document.currentScript.dataset.parts.split(' '), part = n => import(new URL(PARTS.find(f => f.startsWith(n + '-')), TOP).href)
+// Front pages lie one or two folders deeper. The address changes when the writing starts, so everything is fetched from the top folder.
+const TOP = new URL(document.documentElement.dataset.top ?? './', location.href).href
 const root = document.documentElement, $ = s => document.querySelector(s), KEY = 'alithm.resume', small = matchMedia('(max-width:999px)'), calm = root.classList.contains('calm')
 const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t
 
@@ -32,7 +34,7 @@ addEventListener('storage', e => store.heard(e))
 
 /* Fonts: one file each for the screen, the lines and the PDF */
 const fonts = {}, coming = {}
-const getFont = n => coming[n] ??= fetch(`fonts/${n}.ttf`).then(async r => { if (r.status === 404) return void (fonts[n] = null); if (!r.ok) throw Error(n); const b = new Uint8Array(await r.arrayBuffer()), face = new FontFace(family(n), b); await face.load(); document.fonts.add(face); fonts[n] = openFont(b, n) }).catch(() => { delete coming[n]; throw Error('font ' + n) })
+const getFont = n => coming[n] ??= fetch(`${TOP}fonts/${n}.ttf`).then(async r => { if (r.status === 404) return void (fonts[n] = null); if (!r.ok) throw Error(n); const b = new Uint8Array(await r.arrayBuffer()), face = new FontFace(family(n), b); await face.load(); document.fonts.add(face); fonts[n] = openFont(b, n) }).catch(() => { delete coming[n]; throw Error('font ' + n) })
 const first = (d, font = doc.look.font) => [...new Set(Object.values(facesOf(DESIGNS[d], font)).map(f => f[0]))]
 
 /* The pages */
@@ -120,7 +122,7 @@ const listed = k => { const L = doc.resume[k], S = LISTS[k]; return L.map((_, i)
 function form() {
   vers()
   const f = document.activeElement?.dataset?.f, sel = f && [document.activeElement.selectionStart, document.activeElement.selectionEnd], top = $('#write').scrollTop, more = ['projects', 'custom']
-  const you = (h, say = '') => `<section><h2>${h}</h2>${say && `<p class="note">${say}</p>`}<div class="f">${well('name', T.name, { all: 1, as: ' autocomplete="name" autocapitalize="words" spellcheck="false"' })}${well('headline', T.headline, { all: 1 })}${well('email', T.email, { wide: 1, as: ' type="email" autocomplete="email" autocapitalize="off" spellcheck="false"' })}${well('phone', T.phone, { as: ' type="tel" autocomplete="tel"' })}${well('location', T.location, { as: ' autocomplete="address-level2"' })}${well('website', T.website, { wide: 1, as: ' inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false"' })}</div></section>`, safe = `<h2>${T.safe}</h2><p>${T.safeSay}</p><div class="adds"><button type="button" class="add" data-do="backup">${T.backup}</button><button type="button" class="add" data-do="open">${T.open}</button><button type="button" class="add" data-do="clear">${T.clear}</button></div></section>`, X = W.letter
+  const you = (h, say = '') => `<section><h2>${h}</h2>${say && `<p class="note">${say}</p>`}<div class="f">${well('name', T.name, { all: 1, as: ' autocomplete="name" autocapitalize="words" spellcheck="false"' })}${well('headline', T.headline, { all: 1 })}${well('email', T.email, { wide: 1, as: ' type="email" autocomplete="email" autocapitalize="off" spellcheck="false"' })}${well('phone', T.phone, { as: ' type="tel" autocomplete="tel"' })}${well('location', T.location, { as: ' autocomplete="address-level2"' })}${well('website', T.website, { wide: 1, as: ' inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false"' })}</div></section>`, safe = `<h2>${T.safe}</h2><p>${T.safeSay}</p><div class="adds"><button type="button" class="add" data-do="backup">${T.backup}</button><button type="button" class="add" data-do="open">${T.open}</button><button type="button" class="add" data-do="clear">${T.clear}</button></div><p class="links"><a href="${TOP}help/">${W.page.help}</a><a href="${TOP}privacy/">${W.page.privacy}</a></p></section>`, X = W.letter
   $('#form').innerHTML = onLetter() ? `<section><h2>${X.h}</h2>${written(doc.letter) || nothingYet() ? '' : `<div class="adds" style="margin-bottom:14px"><button type="button" data-do="draftLetter">${X.draft}</button></div>`}<div class="f">${well('letter.body', X.body, { rows: 9, lines: 1, all: 1 })}${well('letter.to', X.to, { rows: 2, lines: 1, all: 1 })}${well('letter.hello', X.greet, { all: 1, as: ` placeholder="${esc(X.hello)}"` })}${well('letter.subject', X.subject, { all: 1 })}${well('letter.date', X.date, { wide: 1, as: ` placeholder="${esc(X.today(new Date))}"` })}${well('letter.bye', X.end, { wide: 1, as: ` placeholder="${esc(X.bye)}"` })}</div></section>
 ${you(X.head, X.same)}<section class="tail">${safe}` : `${you(T.you)}
 <section><h2>${T.summary}</h2>${well('summary', T.summaryIn, { rows: 3 })}</section>
@@ -137,7 +139,7 @@ function status() { $('#saved').innerHTML = store.state === 'saved' ? filled(doc
 function put(next, label) { doc = next; store.change(doc, label) }
 function edit(f, v) { const next = structuredClone(doc), [o, p] = holder(next)(f), k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], o)[last] = v; put(next, f) }
 store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { const was = doc; doc = store.doc; const same = k => JSON.stringify(was[k]) === JSON.stringify(doc[k]); if (/undo|redo/.test(why) && same('job') && same('resume') !== same('letter')) sheet_(same('resume') ? 'letter' : 'resume')
-   form(); tools(); board(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast(W.say.otherTab) })
+   form(); tools(); board(); if (FRONT !== undefined && root.classList.contains('new')) { N.value = doc.resume.name } else if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast(W.say.otherTab) })
 
 /* A version per job: its own copy, and which words of the ad it doesn't have */
 let adding = false, draft = '', wordsTimer = 0, wordsRun = 0
@@ -173,7 +175,8 @@ function board() {
 }
 function showBoard(on) { if (on === onBoard()) return; root.classList.toggle('jobs', on); BD.hidden = !on; $('#edit').inert = on; if (on) { openWays(false); openStyle(false); board(); BD.classList.add('in'); setTimeout(() => BD.classList.remove('in'), 900); BD.scrollTop = 0; BD.querySelector('h1').focus({ preventScroll: true }) } else { BD.innerHTML = ''; vers(); $('#vers .all')?.focus({ preventScroll: true }) } }
 // The back button of the browser closes the board, and a reload stays on it.
-addEventListener('popstate', e => showBoard(!!e.state?.jobs && jobs(doc).length > 0))
+const path = () => location.href.split(/[?#]/)[0]; let placed = path()
+addEventListener('popstate', e => { if (path() !== placed) return location.reload(); showBoard(!!e.state?.jobs && jobs(doc).length > 0) })
 const leave = () => { showBoard(false); if (history.state?.jobs) history.back() }
 const go = (n, state) => { const was = jobs(doc).find(x => x.job.n === n); if (!was || was.job.state === state) return; put(moveJob(doc, n, state, Board.today()), ''); onBoard() ? board() : vers(); toast(W.board.moved(named(was.job), W.board.states[state], state !== 'saved' && !was.job.sent), W.say.undo, () => store.undo()) }
 document.addEventListener('change', e => { const { state, day } = e.target.dataset; if (state) go(+state, e.target.value); else if (day) { put(setDay(doc, +day, e.target.value), 'day' + day); const s = e.target.closest('.job')?.querySelector('small'), x = s && jobs(doc).find(x => x.job.n === +day); if (x) { s.textContent = Board.line(x.job, W, Board.today()); s.classList.toggle('wait', Board.quiet(x.job, Board.today())) } } })
@@ -214,22 +217,32 @@ const pose = (o = {}) => Object.assign(sheet.S, { turn: [0, 0, 0], zoom: 1, wave
 function take(p, w) { const s = Math.min(2200, w * Math.min(devicePixelRatio || 1, 2) * 1.35) / p.w; pic.width = Math.round(p.w * s); pic.height = Math.round(p.h * s); paint(pic.getContext('2d'), p, 0, s); sheet.face(pic) }
 const run = (ms, f) => new Promise(done => { const t0 = performance.now(); const go = t => { const k = clamp((t - t0) / ms, 0, 1); f(k); sheet.draw(); k < 1 ? requestAnimationFrame(go) : done() }; requestAnimationFrame(go) })
 const float = { on: false, x: 0, y: 0, px: 0, py: 0, came: 0,
-  home() { const w = innerWidth, h = innerHeight, tall = w < 1000 && h > 480, r = shown ? shown.w / shown.h : .77; if (tall) { const room = $('#start').getBoundingClientRect().top - 66, H = clamp(room * .92, 120, 560); return { H, mid: [w * .5, 58 + room * .48], floor: 58 + room * .97, turn: [.16, -.42, .05] } } const H = Math.min(h * .80, w * .43 / r); return { H, mid: [w * .735, h * .455], floor: h * .885, turn: [.10, -.52, .045] } },
-  face() { if (!sheet || !shown) return; const { H } = this.home(); take(shown, H * shown.w / shown.h); if (!this.on) { this.on = true; this.t0 = performance.now(); canvas.classList.add('on'); requestAnimationFrame(t => this.tick(t)) } else if (calm) this.tick(0) },
-  tick(t) { if (!this.on) return; const a = calm ? 1 : clamp((t - this.t0) / 1300, 0, 1), k = 1 - (1 - a) ** 4, q = this.home(), s = calm ? 0 : t / 1000; if (!calm) this.x += (this.px - this.x) * .06, this.y += (this.py - this.y) * .06
-    pose({ size: [q.H * shown.w / shown.h, q.H], mid: [q.mid[0] + (1 - k) * 120, q.mid[1] + Math.sin(s * .8) * 6 + (1 - k) * 160], turn: [q.turn[0] + this.y * .10 + (1 - k) * .7, q.turn[1] + this.x * .22 + Math.sin(s * .5) * .035 - (1 - k) * .6, q.turn[2] + Math.sin(s * .37) * .012], wave: 1, bend: .55, time: s * 1.1, alpha: Math.min(1, a * 3) }); sheet.draw(); $('#glow').style.transform = `translate(${sheet.S.mid[0]}px,${q.floor}px) scale(${q.H * .0095 * k},${q.H * .0016 * k})`; $('#sky i').style.transform = `translate(${-this.x * 9}px,${-this.y * 6}px)`; if (!calm) requestAnimationFrame(t => this.tick(t)) },
+  home() { const w = innerWidth, h = innerHeight, tall = w < 1000 && h > 480, r = shown ? shown.w / shown.h : .77; if (tall) { const room = $('#start').getBoundingClientRect().top + $('#open').scrollTop - 66, H = clamp(room * .92, 120, 560); return { H, mid: [w * .5, 58 + room * .48], floor: 58 + room * .97, turn: [.16, -.42, .05] } } const H = Math.min(h * .80, w * .43 / r); return { H, mid: [w * .735, h * .455], floor: h * .885, turn: [.10, -.52, .045] } },
+  // The same place while scrolling: on a phone the words get the lower part.
+  place(S) { const q = this.home(); if (!S) return q; const w = innerWidth, h = innerHeight, tall = w < 1000 && h > 480; if (tall) { const low = h < 620, H = h * (low ? .38 : .47); q.H = mix(q.H, H, S.stop); q.mid = [w * .5, mix(q.mid[1], h * (low ? .235 : .30), S.stop)]; q.floor = mix(q.floor, h * (low ? .45 : .56), S.stop) } else q.mid[0] = mix(q.mid[0], w * .265, S.side); const up = S.away * h; q.mid[1] -= up; q.floor -= up; return q },
+  face() { if (!sheet || !shown) return; const { H } = this.home(); this.worn = ''; if (!tale) take(shown, H * shown.w / shown.h); else if (!this.wear(tale.hero && tale.now(0, true).face)) return; if (!this.on) { this.on = true; this.t0 = performance.now(); canvas.classList.add('on'); requestAnimationFrame(t => this.tick(t)) } else if (calm) this.tick(0) },
+  // Puts on the page this moment needs. False while its letters are on the way, then it comes back by itself.
+  wear(face) { if (!face) { if (this.worn !== '-') { this.worn = '-'; take(shown, this.home().H * shown.w / shown.h) } return true } const c = tale.picture(face); if (!c) { letters(face).then(() => this.on ? calm && this.tick(0) : this.face()); return this.worn !== '' } if (this.worn !== c.key) { this.worn = c.key; sheet.face(c) } return true },
+  tick(t) { if (!this.on) return; const a = calm ? 1 : clamp((t - this.t0) / 1300, 0, 1), k = 1 - (1 - a) ** 4, S = tale?.now(this.home().turn[1], calm), q = this.place(S), s = calm ? 0 : t / 1000; if (!calm) this.x += (this.px - this.x) * .06, this.y += (this.py - this.y) * .06
+    if (S) { this.wear(S.face); q.turn[1] = S.y; q.mid[1] -= S.lift * q.H * .03; if ((S.still || S.lift < .02) && !this.ahead) { this.ahead = setTimeout(() => { this.ahead = 0; if (this.on && tale) { const f = [S.next, S.prev].find(f => f && !tale.picture(f)); if (f) letters(f) } }, S.still ? 350 : 60) } }
+    pose({ size: [q.H * shown.w / shown.h, q.H], mid: [q.mid[0] + (1 - k) * 120, q.mid[1] + Math.sin(s * .8) * 6 + (1 - k) * 160], turn: [q.turn[0] + this.y * .10 + (1 - k) * .7, q.turn[1] + this.x * .22 + Math.sin(s * .5) * .035 - (1 - k) * .6, q.turn[2] + Math.sin(s * .37) * .012], wave: 1, bend: .55, time: s * 1.1, alpha: Math.min(1, a * 3), lit: S ? 1 - S.side * .72 : 1 }); sheet.draw(); $('#glow').style.transform = `translate(${sheet.S.mid[0]}px,${q.floor}px) scale(${q.H * .0095 * k},${q.H * .0016 * k})`; $('#sky i').style.transform = `translate(${-this.x * 9}px,${-this.y * 6}px)`; $('#glow').style.opacity = canvas.style.opacity = S?.hidden ? 0 : ''; if (!calm) requestAnimationFrame(t => this.tick(t)) },
 }
+// The front pages: the story that turns the sheet while somebody scrolls.
+let tale = null; const FRONT = root.dataset.front, letters = f => Promise.all(first(f.match(/(\w+)(?:\/\w+)?$/)[1], '').map(getFont)).catch(() => {})
+async function tell() { if (tale || !root.classList.contains('new')) return; const { story } = await part('front'); if (tale || !root.classList.contains('new')) return; tale = story({ open: $('#open'), look: () => doc.look, own: () => root.classList.contains('back') && !nothingYet() ? doc : null, page: (d, letter) => lay(d, false, letter), ready: d => first(d.look.design, '').every(n => fonts[n]), name: () => doc.resume.name.trim() }); float.face() }
+if (FRONT !== undefined) tell(); else { $('#open').addEventListener('scroll', tell, { once: true, passive: true }); $('#open').addEventListener('pointermove', tell, { once: true, passive: true }) }
+$('#open').addEventListener('scroll', () => calm && float.on && float.tick(0), { passive: true })
 addEventListener('pointermove', e => { float.px = e.clientX / innerWidth * 2 - 1; float.py = e.clientY / innerHeight * 2 - 1 }, { passive: true })
 const rectOf = el => { const r = el.getBoundingClientRect(); return { size: [r.width, r.height], mid: [r.left + r.width / 2, r.top + r.height / 2] } }
 const startable = () => root.classList.contains('new')
 async function start(filled) {
-  root.classList.add('go'); const from = sheet && !sheet.lost && float.on ? structuredClone(sheet.S) : null; float.on = false; root.classList.replace('new', 'has'); form(); show()
+  root.classList.add('go'); const from = sheet && !sheet.lost && float.on ? structuredClone(sheet.S) : null; float.on = false; if (from) { canvas.style.opacity = ''; if (tale) take(shown, sheet.S.size[0]) } tale = null; root.classList.remove('back'); root.classList.replace('new', 'has'); if (path() !== TOP) { history.pushState(null, '', TOP + location.search); placed = TOP } form(); show()
   if (from) {
     const to = rectOf(small.matches ? $('#mini') : $('#pages').firstElementChild); if (small.matches) to.size = [27, 35]; $('#desk').classList.add('fly')
     await run(small.matches ? 800 : 1150, k => { const e = ease(k), up = Math.sin(k * Math.PI); pose({ size: [0, 1].map(i => mix(from.size[i], to.size[i], e)), mid: [mix(from.mid[0], to.mid[0], e), mix(from.mid[1], to.mid[1], e) - up * 30], turn: from.turn.map((v, i) => mix(v, 0, e) + (i === 1 ? up * .25 : 0)), wave: mix(1, 0, e), bend: mix(.55, 0, e) + up * .5, time: from.time + k, lit: 1 - ease(clamp(k * 2 - 1, 0, 1)), alpha: small.matches ? clamp((1 - k) * 8, 0, 1) : 1 }) })
     $('#desk').classList.remove('fly'); await wait(40); canvas.classList.remove('on')
   }
-  if (!small.matches && !filled && !F.contains(document.activeElement)) F.querySelector('[data-f=headline]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go'); stay()
+  if (!small.matches && !filled && !F.contains(document.activeElement)) F.querySelector(onLetter() ? '[data-f="letter.body"]' : doc.resume.name.trim() ? '[data-f=headline]' : '[data-f=name]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go'); stay()
 }
 async function peel(change) {
   const el = $('#pages').firstElementChild, on = sheet && !sheet.lost && shown && el && !peel.busy && (!small.matches || root.classList.contains('view-page')); if (!on) return change()
@@ -298,7 +311,7 @@ async function openFile(f) {
     if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 4e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
     const slow = setTimeout(() => toast(W.old.reading), 250); let x; try { const { oldResume } = await part('old'); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
     if (x.trouble) return toast(W.old[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast(W.old.none)
-    for (const k in open) delete open[k]; const fly = fresh && startable(); sheet_('resume'); store.replace({ ...doc, resume: x.resume }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await start(true) }
+    for (const k in open) delete open[k]; const fly = fresh && startable(); sheet_('resume'); store.replace({ ...doc, resume: x.resume }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await begin(FRONT ?? '', true) }
     toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); store.undo() })
   } catch (x) { toast(WHY.find(([t]) => t.test(x.message))?.[1] ?? W.old.broken) } finally { openFile.busy = false }
 }
@@ -311,8 +324,11 @@ addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); clear
 let left = []; try { left = JSON.parse(sessionStorage.left ?? '[]') } catch { /* off */ }
 function leftOver(L = left) { left = L; try { sessionStorage.left = JSON.stringify(L) } catch { /* off */ } const b = $('#left'); b.hidden = !L.length; b.innerHTML = L.length ? `<b>${W.old.left(L.length)}</b><ul>${L.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul><div class="adds"><button type="button" data-left="keep">${W.old.keep}</button><button type="button" class="add" data-left="drop">${W.old.drop}</button></div>` : '' }
 $('#left').addEventListener('click', e => { const b = e.target.closest('[data-left]'); if (!b) return; const was = left; if (b.dataset.left === 'keep') { const next = structuredClone(doc); next.resume.custom.push({ title: W.old.more, items: was.slice(0, 100) }); open.custom = next.resume.custom.length - 1; put(next, ''); form() } leftOver([]); toast(b.dataset.left === 'keep' ? W.old.kept : W.old.dropped, W.say.undo, () => { if (b.dataset.left === 'keep') store.undo(); leftOver(was) }) })
-const N = $('#start input'); N.addEventListener('input', () => { const next = structuredClone(doc); next.resume.name = N.value; put(next, 'name') })
-$('#start').addEventListener('submit', e => { e.preventDefault(); if (!N.value.trim()) return N.focus(); start() })
+// "Start with Bold" on a front page: the design, or the letter, is in the app when it opens.
+async function begin(face, still) { const letter = /^letter/.test(face), design = face.match(/(\w+)(?:\/\w+)?$/)?.[1]; if (letter) sheet_('letter'); else if (face) sheet_('resume'); const old = root.classList.contains('back') && !nothingYet(); if (design && !(letter && old)) { relook(l => l.design = design, ''); await letters(design); tools() } show(); await start(still); if (old && design && !letter) toast(W.board.put(W.look.designs[design]), W.say.undo, () => store.undo()) }
+$('#open').addEventListener('click', e => { const b = e.target.closest('[data-begin]'); if (b) begin(b.dataset.begin) })
+const N = $('#start input'); N.value = root.classList.contains('back') ? doc.resume.name : ''; N.addEventListener('input', () => { const next = structuredClone(doc); next.resume.name = N.value; put(next, 'name') })
+$('#start').addEventListener('submit', e => { e.preventDefault(); if (!N.value.trim()) return N.focus(); FRONT === undefined ? start() : begin(FRONT) })
 // On a phone the keyboard takes half the screen, so the bar steps aside while you write.
 const typing = () => root.classList.toggle('typing', small.matches && !!document.activeElement?.matches?.('#form input,#form textarea')); document.addEventListener('focusin', typing); document.addEventListener('focusout', () => setTimeout(typing, 80))
 
@@ -320,7 +336,7 @@ async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
 // Kept on the device for days without internet, once somebody really writes here. Firefox would ask a question first, so it is left alone there.
-let staying = false; function stay() { if (staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register('sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
+let staying = false; function stay() { if (staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register(TOP + 'sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
 leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true); stay()
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
-window.app = { store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }
+window.app = { wears: () => float.worn, store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

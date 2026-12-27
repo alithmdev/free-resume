@@ -17,8 +17,8 @@ header svg{display:block;height:30px;width:auto}
 #glow{position:fixed;left:0;top:0;width:100px;height:100px;margin:-50px;border-radius:50%;pointer-events:none;visibility:hidden;background:radial-gradient(#e9edffb8,#aebcff5c 38%,#8ea0ff00 70%);mix-blend-mode:screen}.new #glow{visibility:visible}
 
 /* The first page */
-#open{position:fixed;inset:0;color:#fff;padding:0 max(clamp(20px,5vw,84px),env(safe-area-inset-left));display:flex;flex-direction:column;overflow:hidden auto;z-index:2}
-#open header{padding:26px 0 0;flex:none}#open form{margin:auto 0;max-width:560px;padding:20px 0 12vh}
+#open{position:fixed;inset:0;color:#fff;padding:0 max(clamp(20px,5vw,84px),env(safe-area-inset-left));overflow:hidden auto;z-index:2;scrollbar-width:thin;scrollbar-color:#ffffff73 #0000}.first{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+#open header{padding:26px 0 0;flex:none;display:flex;align-items:center;gap:clamp(4px,2.4vw,34px)}#open nav{display:flex;gap:4px}#open nav a{padding:12px 14px;border-radius:99px;font-weight:650;font-size:16px;text-decoration:none}#open nav a:hover{background:#04207f}#open nav [aria-current]{background:#04207f9e}#open form{margin:auto 0;max-width:560px;padding:20px 0 12vh}
 h1{font-size:clamp(40px,5.6vw,84px);line-height:.98;letter-spacing:-.04em;margin-left:-.04em}
 .say{margin-top:1.1em;max-width:28em;font-size:18px}.note{margin-top:10px;font-size:15px}.note .bare{font-size:17px;font-weight:650}.note span{margin-left:8px}
 .tray{display:flex;gap:6px;padding:8px;border-radius:30px;background:#fff;color:var(--ink)}
@@ -30,6 +30,17 @@ h1{font-size:clamp(40px,5.6vw,84px);line-height:.98;letter-spacing:-.04em;margin
 .well:hover{background:#e0e6ff}.well:focus-within{background:#fff;box-shadow:inset 0 0 0 3px var(--sun)}
 #open .well{border-radius:22px}#open .well input{height:66px;font-size:20px;padding:24px 14px 0 20px}#open .well>span{left:20px;top:10px}
 
+/* Below the first screen: the words change, the sheet turns. Behind them it stays where it is. */
+.stop{min-height:92vh;display:flex;align-items:center}.stop>div{width:min(46%,540px)}.stop[data-left]>div{margin-left:auto}.stop h2{font-size:clamp(38px,5vw,72px);line-height:1;letter-spacing:-.04em;padding:0;margin-left:-.03em}.stop p{margin-top:18px;font-size:19px;max-width:27em}.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.stop .acts{margin-top:26px}.stop button{background:var(--sun);color:var(--ink)}.stop button:hover{background:#ffc53d}.acts a{font-weight:650;text-underline-offset:4px;padding:10px 0}
+.known,.back .fresh,.back #open .tray label{display:none}.back .known{display:inline-block}.back #open .tray{width:max-content;max-width:100%}.back #open .tray button{padding:22px 28px;line-height:1.1}
+.paper{position:relative;margin:30vh calc(-1*max(clamp(20px,5vw,84px),env(safe-area-inset-left))) 0;background:#fff;color:var(--ink);border-radius:clamp(30px,5vw,64px) clamp(30px,5vw,64px) 0 0;padding:clamp(50px,9vw,120px) max(clamp(20px,5vw,84px),env(safe-area-inset-left)) calc(40px + var(--low))}.paper .in{max-width:1060px;margin:auto}.paper h2{font-size:clamp(34px,4.6vw,62px);letter-spacing:-.04em;line-height:1;padding:0 0 .7em}.paper h2:not(:first-child){margin-top:1.7em}
+.paper dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:34px 44px}.paper dt{font:700 22px/1.2 Bric,system-ui,sans-serif;letter-spacing:-.02em}.paper dd{margin:7px 0 0;color:var(--soft)}.plus{margin-top:34px;font-size:19px;max-width:36em}
+.qa summary{padding:20px 4px}.qa summary strong{font-size:21px;white-space:normal}.qa summary:after{margin-left:auto}.qa details p{padding:0 44px 22px 4px;color:var(--soft);max-width:44em}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:22px}.shelf a{text-decoration:none}.shelf img{display:block;width:100%;height:auto;box-shadow:0 0 0 1px #10141f1f,0 16px 34px -16px #00114a80;transition:transform .35s var(--ease)}.shelf a:hover img{transform:translateY(-6px) rotate(-1.5deg)}.shelf b{display:block;margin-top:14px;font-size:18px}
+.paper footer{margin-top:clamp(60px,9vw,110px);padding-top:26px;border-top:1px solid #dfe4f5;font-size:16px}.paper footer p{display:flex;flex-wrap:wrap;gap:2px 22px}.paper footer a{padding:9px 0;color:var(--soft)}
+.read .paper{margin-top:clamp(40px,12vh,120px)}.read .in{max-width:720px}.read .paper h1{font-size:clamp(46px,8vw,92px)}.read section{margin-top:44px}.read .paper section h2{font-size:28px;line-height:1.15;letter-spacing:-.03em;padding:0;margin:0}.read section p{margin-top:10px;font-size:18px}.read #open{min-height:100%}
+
+.links{display:flex;gap:22px;margin-top:16px}.links a{padding:10px 0}
 /* The editor: a white writing sheet on the left, the real page over the sea on the right. */
 #edit{position:fixed;inset:0}:root{--side:clamp(400px,41vw,640px)}@media(min-width:1000px){.has #toast{left:calc(50% + var(--side)/2 + 6px)}}
 #write{position:absolute;left:12px;top:12px;bottom:12px;z-index:2;width:var(--side);background:#fff;border-radius:30px;overflow:hidden auto;overscroll-behavior:contain;scroll-padding:84px 0 40px}#write::-webkit-scrollbar{width:14px}#write::-webkit-scrollbar-track{margin:26px 0}#write::-webkit-scrollbar-thumb{background:#c5cdea;border:4px solid #fff;border-radius:9px}
@@ -92,6 +103,7 @@ dialog{border:0;border-radius:30px;padding:28px;max-width:min(92vw,440px);margin
 
 @media(max-width:1400px) and (min-width:1000px){#desk{padding-inline:26px}}@media(max-width:1240px) and (min-width:1000px){.wide{grid-column:1/-1}}@media(max-width:1120px) and (min-width:1000px){#tools{gap:0}#tools .look{padding:7px 5px}#get{padding:0 6px 0 16px}#get span{display:none}#tools .how{padding:0 9px}}
 @media(max-width:999px){
+  #open header{justify-content:space-between}.stop{min-height:104svh;align-items:flex-end;padding-bottom:max(7svh,calc(20px + var(--low)))}.stop>div{width:100%}.stop h2{font-size:clamp(34px,10vw,56px)}.stop p{margin-top:12px;font-size:17px}.stop .acts{margin-top:18px}.paper{margin-top:12vh}#open nav a{padding:11px 10px;font-size:15px}
   #open form{margin:auto 0 0;padding:0 0 calc(24px + var(--low));max-width:none}#open header{padding-top:18px}h1{font-size:clamp(36px,11.4vw,62px)}.say{font-size:16px;margin-top:.8em}#open .tray{margin-top:18px;max-width:none}#open header svg{height:27px}
   :root{--bar:calc(76px + max(var(--low) - 8px,0px))}
   #write{inset:0 0 var(--bar);width:auto;border-radius:0;bottom:0;padding-bottom:var(--bar)}#write header{padding:12px 8px 10px 22px}#form{padding:0 14px 24px}h2{padding-left:6px;font-size:27px}
@@ -106,7 +118,7 @@ dialog{border:0;border-radius:30px;padding:28px;max-width:min(92vw,440px);margin
 }
 @media(max-width:999px) and (max-height:480px){#open form{padding-top:14px;max-width:min(520px,62vw)}h1{font-size:34px}#tools{width:max-content;margin-inline:auto;max-width:calc(100% - 16px)}}
 @media(max-width:425px){#tools .thumb{width:32px;height:41px}#tools .look{padding:6px 4px}#tools .how{gap:6px;padding:0 5px 0 4px;font-size:15px}}
-@media(max-width:400px){#saved span{display:none}}
+@media(max-width:400px){#open nav{gap:0}#open nav a{padding:11px 7px;font-size:14px}#saved span{display:none}}
 @media(max-width:370px){#tools .thumb{width:28px;height:36px}#tools .look{padding:6px 3px}#tools hr{display:none}#tools .how b{display:none}#tools .how{padding:0 9px}}
 @media(max-width:370px){.f{grid-template-columns:1fr}#get{padding:0 5px 0 13px;font-size:15px}#more{padding:0 9px 0 3px}}
 .calm:not(.go) *,.calm *:before,.calm *:after{transition:none!important;animation:none!important}

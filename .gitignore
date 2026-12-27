@@ -12,3 +12,9 @@ web/fonts/
 web/sw.js
 web/app.webmanifest
 web/icon-*.png
+web/front-*.js
+web/templates/
+web/cover-letter/
+web/help/
+web/privacy/
+web/pictures/

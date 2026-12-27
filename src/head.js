@@ -3,4 +3,6 @@
   try { has = !!localStorage.getItem('alithm.resume') || location.hash.startsWith('#r='); view = sessionStorage.view || view ; ask ? localStorage.setItem('alithm.motion', ask) : ask = localStorage.getItem('alithm.motion') } catch { /* storage is off */ }
   // Animations switched off on this device: nothing moves by itself, only when you do something.
   const calm = ask ? ask === 'off' : matchMedia('(prefers-reduced-motion:reduce)').matches
-  r.className = `${has ? 'has' : 'new'} view-${view}${calm ? ' calm' : ''}` }
+  // A front page stays a front page. Somebody who has a resume here can put it into that design.
+  const front = 'front' in r.dataset
+  r.className = `${has && !front ? 'has' : 'new'}${has && front ? ' back' : ''} view-${front ? 'write' : view}${calm ? ' calm' : ''}` }

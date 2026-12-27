@@ -9,6 +9,6 @@ addEventListener('activate', e => e.waitUntil((async () => { const c = await cac
 addEventListener('fetch', e => {
   const { request: r } = e; if (r.method !== 'GET') return; const u = new URL(r.url); u.search = u.hash = ''
   // The page itself: the newest one when the internet answers within three seconds, else the kept one.
-  if (r.mode === 'navigate') { if (at.get(u.href) !== HOME) return; return e.respondWith((async () => { const net = fetch(r).then(x => x.ok ? x : null, () => null), first = await Promise.race([net, new Promise(f => setTimeout(f, 3000))]); return first ?? await kept(HOME) ?? await net ?? Response.error() })()) }
+  if (r.mode === 'navigate') { if (at.get(u.href) !== HOME) return e.respondWith(fetch(r).catch(() => Response.redirect(registration.scope))); return e.respondWith((async () => { const net = fetch(r).then(x => x.ok ? x : null, () => null), first = await Promise.race([net, new Promise(f => setTimeout(f, 3000))]); return first ?? await kept(HOME) ?? await net ?? Response.error() })()) }
   const f = at.get(u.href); if (f) e.respondWith(kept(f).then(x => x ?? fetch(r)))
 })

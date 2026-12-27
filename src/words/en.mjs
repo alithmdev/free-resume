@@ -3,7 +3,7 @@ const s = (n, one, many) => n === 1 ? one : many
 export default {
   lang: 'en', locale: 'en-US',
   page: {
-    title: 'Resume | Alithm', app: 'Resume', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
+    title: 'Resume | Alithm', app: 'Resume', help: 'Help', privacy: 'Privacy', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
     h1: 'Your resume.<br> Free to the end.', say: 'Type your name and the page is there. No account, no card at the download, and what you write stays on this device.', name: 'Your name', start: 'Start',
     old: 'Open your old resume', oldNote: 'PDF or Word, or a backup file', drop: 'Let go to open it',
     writing: 'Your resume', undo: 'Undo', redo: 'Redo', looks: 'How the page looks', write: 'Write', sheet: 'Page', pdf: 'Download<span> PDF</span>', ways: 'Other ways to take it',
@@ -40,7 +40,7 @@ export default {
     not: 'Not sent yet', set: 'Which day is it?', in: n => n === 1 ? 'tomorrow' : `in ${n} days`, ago: n => n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`,
     line: { sent: (d, when, n) => n >= 14 ? `Sent ${d}. ${n} days without an answer` : `Sent ${d}, ${when}`, talk: (d, when, n) => n > 0 ? `Interview was ${d}, ${when}` : `Interview ${d}, ${when}`, answer: (d, when, n, state) => `${state === 'yes' ? 'Yes' : 'No'} on ${d}` },
     notes: 'Notes and link', note: 'Notes, only for you', link: 'Link to the ad', kept: 'What you sent', keptLetter: 'and the letter', changed: 'You changed it since.', gave: name => `${name}, as it was when you sent it. It's in your downloads.`,
-    sentIt: 'I sent it', moved: (job, state, kept) => `${job}: ${state}.${kept ? ' A copy of what you sent is kept.' : ''}`,
+    put: n => `Your resume is now in ${n}.`, sentIt: 'I sent it', moved: (job, state, kept) => `${job}: ${state}.${kept ? ' A copy of what you sent is kept.' : ''}`,
   },
   letter: {
     kinds: { resume: 'Resume', letter: 'Cover letter' }, which: 'What you write', h: 'Cover letter',

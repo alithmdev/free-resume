@@ -1,30 +1,33 @@
 <!doctype html>
-<html lang="{lang}">
+<html lang="{lang}"{attrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>{title}</title>
 <meta name="description" content="{about}">
-<meta name="robots" content="noindex">
+{robots}
 <meta name="theme-color" content="#0632b9">
 <meta name="color-scheme" content="only light"><meta name="darkreader-lock">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232747ff'/%3E%3Cpath d='M17 47 32 17l15 30M23.500 37h17' stroke='%23fff' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='51' cy='16' r='5' fill='%23ffb300'/%3E%3C/svg%3E">
-<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png">
+<link rel="manifest" href="{top}app.webmanifest"><link rel="apple-touch-icon" href="{top}icon-apple.png">
 <link rel="expect" href="#ready" blocking="render">
-<link rel="preload" as="image" href="sea-wide.webp" media="(min-aspect-ratio:1/1)" fetchpriority="high"><link rel="preload" as="image" href="sea-tall.webp" media="(max-aspect-ratio:1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="{top}sea-wide.webp" media="(min-aspect-ratio:1/1)" fetchpriority="high"><link rel="preload" as="image" href="{top}sea-tall.webp" media="(max-aspect-ratio:1/1)" fetchpriority="high">
 <style>__CSS__</style>
 <script>__HEAD__</script>
 </head>
 <body>
 <div id="sky" aria-hidden="true"><i></i></div>
 <section id="open">
-  <header><a href="https://alithm.dev/" aria-label="Alithm">__LOGO__</a></header>
+  <div class="first">
+  <header><a href="https://alithm.dev/" aria-label="Alithm">__LOGO__</a>{nav}</header>
   <form id="start" autocomplete="on">
     <h1>{h1}</h1>
     <p class="say">{say}</p>
     <div class="tray"><label class="well"><span>{name}</span><input name="name" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="go" maxlength="160"></label><button>{start}</button></div>
     <p class="note"><button type="button" class="bare" data-do="open">{old}</button> <span>{oldNote}</span></p>
   </form>
+  </div>
+{tale}
 </section>
 <main id="edit">
   <div id="desk"><div id="count" role="status" hidden></div><div id="pages"></div></div>
@@ -44,7 +47,7 @@
 <dialog id="ask"></dialog>
 <input type="file" id="file" accept=".pdf,.docx,.txt,.rtf,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/rtf,application/json" hidden>
 <div id="drop" aria-hidden="true"><b>{drop}</b></div>
-<script src="__APP__" data-parts="__PARTS__"></script>
+<script src="{top}__APP__" data-parts="__PARTS__"></script>
 <i id="ready"></i>
 </body>
 </html>
