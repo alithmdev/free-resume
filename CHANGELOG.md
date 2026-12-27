@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: opening Style with the keyboard left you outside of the panel. A screen reader now skips the small design pictures and icons, the buttons around them have names
+- A check that walks through the whole app with the keyboard alone
 - Online at [alithm.dev/resume](https://alithm.dev/resume/)
 - The pages carry strict rules for the browser: only our own code and styles run, and nothing may be sent to another address
 - A check that opens a resume, a backup and job ads full of attack code. Nothing of it gets into the page

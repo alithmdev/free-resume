@@ -95,7 +95,7 @@ function numbers(p) {
 }
 function relook(f, label = 'look') { const next = structuredClone(doc); f(next.look); put(next, label) }
 function openStyle(on) {
-  const b = $('#style'); if (b.hidden === !on) return; b.hidden = !on; $('[data-do=style]').setAttribute('aria-expanded', on); if (!on) return; panel()
+  const b = $('#style'); if (b.hidden === !on) return; b.hidden = !on; $('[data-do=style]').setAttribute('aria-expanded', on); if (!on) return; panel(); if ($('[data-do=style]').matches(':focus-visible')) b.querySelector('button').focus()
   Promise.allSettled(Object.values(FONTS).map(F => getFont(F.bold[0])))
 }
 $('#style').addEventListener('input', e => { const t = e.target; if (t.dataset.slide) { relook(l => { if (l.one) { l.size = shown.size; l.space = shown.space; l.one = false; $('[data-one]').checked = false } l[t.dataset.slide] = +t.value }, 'slide ' + t.dataset.slide); numbers(shown) } else if ('own' in t.dataset) { relook(l => l.colors[l.design] = t.value.toLowerCase(), 'color'); const d = t.parentElement; d.style.setProperty('--c', now()); d.classList.add('on'); for (const b of document.querySelectorAll('#style [data-color]')) b.setAttribute('aria-pressed', false); $('.how i').style.setProperty('--c', now()) } })
