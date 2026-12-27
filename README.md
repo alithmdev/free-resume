@@ -1,0 +1,64 @@
+# Free Resume
+
+**In progress.** The first piece works: write, see the real page, download the PDF. More is coming here piece by piece.
+
+<img src="docs/app.webp" width="960" alt="Typing a name puts it on a floating sheet of paper. The sheet flies into the editor, fills up while typing, and changes its design.">
+
+Type your name and the page is there. Write on one side, see the finished page on the other, download a PDF with real text. No account, no payment at the download, and your resume isn't uploaded. It is saved in your own browser.
+
+## What works now
+
+- The real page while you type. Click a line on the page and you are in its field.
+- Two designs, four colors each, US Letter and A4, as many pages as you need
+- One-click PDF: real letters you can select and search, tagged headings, working links, usually under 50 KB
+- Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
+- Laptop and phone, down to a 320 pixel screen
+- Accents, Greek and Cyrillic
+
+<img src="docs/phone-write.jpg" width="260" alt="The writing side on a phone"> <img src="docs/phone-page.jpg" width="260" alt="The finished page on a phone">
+
+## What comes next
+
+- [ ] Open an old resume (PDF or Word) and have the fields filled in
+- [ ] Four more designs, with font, spacing and "make it one page"
+- [ ] A version for each job, with the words from the ad you haven't used
+- [ ] Cover letters in the same design
+- [ ] A board for your applications
+- [ ] Word and plain text downloads
+
+## What it can't do yet
+
+- **Arabic and other right-to-left writing.** The layout is there, but the font isn't in this repository yet, and some PDF readers mix up numbers when text is copied out.
+- Chinese, Japanese, Korean, Hindi and many other scripts. The app tells you when the page can't show a letter.
+- It is tested in Microsoft Edge only. Safari and Firefox haven't been checked.
+
+## Run it
+
+Needs [Node.js](https://nodejs.org) 22 or newer.
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Then open http://localhost:4190. The only package is esbuild, which puts the files together. The app itself uses none.
+
+`npm test` runs the inner tests. `npm run check:saving`, `check:first`, `check:sizes` and `check:pdf` drive a real browser, so `npm start` has to be running. They look for Edge on Windows and Chrome elsewhere.
+
+## How it's put together
+
+| File | What it does |
+|---|---|
+| `src/layout.mjs`, `src/designs.mjs` | One layout for screen, 3D sheet and PDF, so what you see is what you get |
+| `src/sfnt.mjs`, `src/bidi.mjs` | Reads the fonts, joins letters, sorts out text that runs both ways |
+| `src/pdf.mjs` | Writes the PDF |
+| `src/store.mjs` | Saving, undo, two tabs, a full disk, backup files |
+| `src/sheet.js` | The sheet of paper in 3D, in plain WebGL |
+| `src/app.js` | The editor |
+
+## Licenses
+
+The code is under the [MIT license](LICENSE). The fonts are cut down to the letters a resume needs, renamed, and stay under the SIL Open Font License: Lora, Instrument Sans, Bricolage Grotesque, Work Sans and Liberation Sans. Their licenses are in [`fonts/licenses`](fonts/licenses).
+
+Made by [Alithm](https://alithm.dev). Something broken? [Open an issue](https://github.com/alithmdev/free-resume/issues), with a made-up resume please, not your own.

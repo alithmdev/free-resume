@@ -1,2 +1,9 @@
+node_modules/
 shots/
 out/
+fonts/local/
+checks/local.json
+web/app-*.js
+web/index.html
+web/fonts/
+*.vbs

@@ -5,13 +5,15 @@ const MAX_BYTES = 200_000
 const VERSION = 1
 const dated = { location: 160, start: 40, end: 40, bullets: [50, 1000] }
 const shape = {
-  name: 160, email: 320, phone: 60, location: 160, website: 1000, summary: 4000,
+  name: 160, headline: 200, email: 320, phone: 60, location: 160, website: 1000, summary: 4000,
   work: [60, { role: 200, company: 200, ...dated }],
   education: [60, { degree: 200, school: 200, ...dated }],
   skills: [150, 160],
   projects: [60, { name: 200, link: 1000, description: 2000, bullets: [50, 1000] }],
   custom: [20, { title: 160, items: [100, 1000] }],
 }
+
+export const LATER = new Set(['headline'])
 
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x)
 const own = (x, key) => Object.getOwnPropertyDescriptor(x, key)?.value
@@ -56,7 +58,8 @@ function read(value, rule, strict, key = '') {
   }
   const out = {}
   for (const [field, fieldRule] of Object.entries(rule)) {
-    out[field] = read(own(value, field), fieldRule, strict, field)
+    const given = own(value, field) // a field that came later is missing in an older file
+    out[field] = read(given, fieldRule, strict && !(given === undefined && LATER.has(field)), field)
   }
   return out
 }
@@ -99,6 +102,7 @@ function blocks(r) {
   const paragraphs = text => text.split('\n').forEach(line => add('p', line))
   const email = /^[^\s@<>"?:&#]+@[^\s@<>"?:&#]+$/u.test(r.email) ? link(r.email, 'mailto:' + r.email) : r.email
   add('h1', r.name)
+  add('p', r.headline)
   add('p', email, r.phone, r.location, link(r.website))
 
   if (r.summary) {

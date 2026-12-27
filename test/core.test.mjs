@@ -4,6 +4,7 @@ import { blank, check, clean, load, save, toHtml, toText } from '../src/core.mjs
 
 const sample = () => ({
   name: 'Mira Cloudfern',
+  headline: 'Map editor',
   email: 'mira@example.com',
   phone: '',
   location: 'Willow Bay',
@@ -29,7 +30,7 @@ const sample = () => ({
 test('blank makes independent, empty forms', () => {
   const a = blank(), b = blank()
   assert.deepEqual(a, {
-    name: '', email: '', phone: '', location: '', website: '', summary: '',
+    name: '', headline: '', email: '', phone: '', location: '', website: '', summary: '',
     work: [], education: [], skills: [], projects: [], custom: [],
   })
   a.work.push({ role: 'Guide' })
@@ -136,6 +137,7 @@ test('the page has real headings and lists in reading order', () => {
 test('plain text has the same content and order without markup', () => {
   assert.equal(toText(sample()), [
     'Mira Cloudfern',
+    'Map editor',
     'mira@example.com | Willow Bay | https://example.com/mira',
     '',
     'Summary',
