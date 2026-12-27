@@ -1,8 +1,8 @@
 # Free Resume
 
-**In progress.** The first piece works: write, see the real page, download the PDF. More is coming here piece by piece.
+**Version 0.1.** The English app is finished and tested in Edge. It isn't online yet, so for now you [run it on your own computer](#run-it).
 
-<img src="docs/app.webp" width="960" alt="Typing a name puts it on a floating sheet of paper. The sheet flies into the editor, fills up while typing, and changes its design.">
+<img src="docs/app.webp" width="960" alt="Typing a name puts it on a floating sheet of paper. Scrolling turns the sheet from design to design. It flies into the editor, fills up, changes its design, and ends on a board of job applications.">
 
 Type your name and the page is there. Write on one side, see the finished page on the other, download a PDF with real text. No account, no payment at the download, and your resume isn't uploaded. It is saved in your own browser.
 
@@ -67,6 +67,8 @@ Then open http://localhost:4190. The only package is esbuild, which puts the fil
 | `src/store.mjs` | Saving, undo, two tabs, a full disk, backup files |
 | `src/sheet.js` | The sheet of paper in 3D, in plain WebGL |
 | `src/app.js` | The editor |
+| `src/front.mjs`, `pages.mjs` | The front pages and the sheet that turns while you scroll |
+| `src/words/` | Every word of the app and the pages |
 
 ## Licenses
 

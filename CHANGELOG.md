@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.1.0, December 27, 2026
+
+The first release. Not online yet, it runs on your own computer.
 
 - Front pages: scroll and the sheet turns from design to design. A page for each design, one for cover letters, help and privacy
 - Fixed: after a reload, the back button of the browser could change the address and not the page
