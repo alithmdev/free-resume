@@ -100,7 +100,7 @@ async function inflate(data, limit, raw = false) {
 function output(kind) {
   const result = { kind, lines: [], pages: 0, trouble: '' }
   let chars = 0
-  function add(text, size = 0, bold = false, gap = 0, bullet = false, page = 1) {
+  function add(text, size = 0, bold = false, gap = 0, bullet = false, page = 1, fresh = false, full = false) {
     if (page > MAX_PAGES || result.lines.length >= MAX_LINES) return
     result.pages = Math.max(result.pages, page)
     text = text.replace(/[\0-\x08\x0b-\x1f\x7f]/g, '').replace(/[\ufb00-\ufb06]/g, c => c.normalize('NFKC')).trim()
@@ -113,7 +113,7 @@ function output(kind) {
     if ((chars += text.length) > MAX_OUTPUT) fail('large')
     result.lines.push({
       text, size: Math.max(0, number(size)), bold: !!bold,
-      gap: Math.max(0, number(gap)), bullet: !!bullet, page,
+      gap: Math.max(0, number(gap)), bullet: !!bullet, page, ...fresh && { fresh }, ...full && { full },
     })
   }
   return { result, add }
@@ -1517,7 +1517,7 @@ const move = (m, x, y) => multiply(m, [1, 0, 0, 1, x, y])
 const distance = (x, y) => Math.hypot(x, y)
 
 async function pagePieces(page, inherited, db, fonts, limit) {
-  const pieces = [], seen = new Set(), active = new Set()
+  const pieces = [], dots = [], seen = new Set(), active = new Set()
   let box = await db.resolve(inherited.CropBox || inherited.MediaBox)
   if (!Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) box = [0, 0, 612, 792]
   const [x0, y0, x1, y1] = box
@@ -1553,7 +1553,7 @@ async function pagePieces(page, inherited, db, fonts, limit) {
     const p = new Parser(source, limit)
     const stack = [], args = []
     let state = { ...initial }
-    let tm = identityMatrix, line = tm, inText = false
+    let tm = identityMatrix, line = tm, inText = false, shape = null
     function down(x, y) {
       line = move(line, x, y)
       tm = line
@@ -1594,6 +1594,24 @@ async function pagePieces(page, inherited, db, fonts, limit) {
         case 'cm':
           if (a.length === 6) state.ctm = multiply(state.ctm, matrix(a.slice()))
           break
+        // The dot of a list, drawn as a small round shape.
+        case 'm': case 'l': case 'c': case 'v': case 'y': {
+          shape ??= { round: 0, straight: 0, points: [] }
+          if (op === 'l') shape.straight++
+          else if (op !== 'm') shape.round++
+          if (shape.points.length < 130) for (let i = 0; i + 1 < a.length; i += 2) shape.points.push(move(multiply(transform, state.ctm), n(i), n(i + 1)).slice(4))
+          break
+        }
+        case 're': shape = { round: 0, straight: 9, points: [] }; break
+        case 'n': shape = null; break
+        case 'f': case 'F': case 'f*': case 'b': case 'b*': case 'B': case 'B*': case 's': case 'S': {
+          if (shape && shape.round > 1 && shape.round < 40 && shape.straight < 2 && dots.length < 5000) {
+            const xs = shape.points.map(q => q[0]), ys = shape.points.map(q => q[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
+            if (w > 1 && w < 9 && h > w * 0.7 && h < w * 1.4) dots.push({ x: Math.min(...xs) + w / 2, y: Math.min(...ys) + h / 2 })
+          }
+          shape = null
+          break
+        }
         case 'BT':
           inText = true
           tm = line = identityMatrix
@@ -1682,7 +1700,7 @@ async function pagePieces(page, inherited, db, fonts, limit) {
   await execute(streams.join('\n'), resources, {
     ctm: identityMatrix, size: 0, scale: 1, char: 0, word: 0, rise: 0, leading: 0, render: 0,
   }, 0)
-  return { pieces, pageWidth }
+  return { pieces, pageWidth, dots }
 }
 
 function logical(text) {
@@ -1701,7 +1719,7 @@ function dateOnly(s) {
     /^(?:[\p{N}\s./(),\p{Pd}−]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,7}|present|current|now|today|to|until|heute|bis|الآن|حتى|الحاضر)+$/iu.test(s.trim())
 }
 
-function layout({ pieces, pageWidth }, page, out, limit) {
+function layout({ pieces, pageWidth, dots = [] }, page, out, limit) {
   pieces.sort((a, b) => a.y - b.y || a.x - b.x)
   const rows = []
   for (const piece of pieces) {
@@ -1714,25 +1732,40 @@ function layout({ pieces, pageWidth }, page, out, limit) {
     row.parts.push(piece)
   }
   const blocks = []
+  // A place where many lines begin after a gap is the edge of a column, also when the gap is small.
+  const begins = new Map()
   for (const row of rows) {
     row.parts.sort((a, b) => a.x - b.x)
+    row.parts.forEach((p, i) => { if (!i || p.x - row.parts[i - 1].right > p.size) begins.set(Math.round(p.x), (begins.get(Math.round(p.x)) || 0) + 1) })
+  }
+  const column = x => [-1, 0, 1].reduce((n, d) => n + (begins.get(Math.round(x) + d) || 0), 0) > 4
+  for (const row of rows) {
     let block
+    // S P A C E D  O U T headings: every letter stands alone, only a wider gap is the end of a word.
+    const lone = p => p && Array.from(p.text).length === 1 && /\p{L}|\p{N}|[&-]/u.test(p.text), gaps = []
+    for (let i = 1; i < row.parts.length; i++) if (lone(row.parts[i]) && lone(row.parts[i - 1])) gaps.push(row.parts[i].x - row.parts[i - 1].right)
+    const usual = gaps.length > 2 ? gaps.sort((a, b) => a - b)[gaps.length >> 1] : 0
+    let before
     for (const part of row.parts) {
       const size = Math.max(part.size, block?.size || 0)
       const space = part.x - (block?.right ?? part.x)
-      if (!block || space > 2 * size) {
+      if (!block || space > 2 * size || (space > 1.2 * size && column(part.x))) {
         block = { ...part, y: row.y, row }
         blocks.push(block)
       } else {
-        if (space > size * 0.2 && !/\s$/.test(block.text) && !/^\s/.test(part.text)) block.text += ' '
+        const wide = usual > size * 0.2 && lone(part) && lone(before) ? usual * 1.5 : size * 0.2
+        if (space > wide && !/\s$/.test(block.text) && !/^\s/.test(part.text)) block.text += ' '
         block.text += part.text
         block.right = Math.max(block.right, part.right)
         block.bold ||= part.bold
         block.size = size
       }
+      before = part
     }
   }
   if (!blocks.length) return
+  if (dots.length) for (const b of blocks) b.dot = dots.some(d => d.x < b.x && b.x - d.x < 3 * b.size && b.y - d.y > -0.1 * b.size && b.y - d.y < 0.7 * b.size)
+  const dotted = new Set(blocks.filter(b => b.dot).map(b => Math.round(b.x)))
   let split = 0, best = -Infinity
   const rowsCount = rows.length
   if (rowsCount >= 3 && blocks.length >= 5 && pageWidth > 0) {
@@ -1776,31 +1809,57 @@ function layout({ pieces, pageWidth }, page, out, limit) {
     }
   }
 
-  function emit(list) {
+  // `side`: a second column, it starts something new. `base`: where the text begins when dates stand left of it.
+  function emit(list, side = false, base = null, wide = pageWidth - Math.min(...blocks.map(b => b.x))) {
     let previous, line
     // Many programs draw the dot of a list as a circle, not as a letter. Then only the indent shows that it is a list.
-    const starts = new Map(), first = new Set()
-    let edge = -Infinity
+    const starts = new Map(), first = new Set(), beside = [], runs = new Map()
+    const dated = new Set()
+    let edge = -Infinity, run, above
     for (const b of list) {
       edge = Math.max(edge, b.right)
-      if (first.has(b.row)) continue
-      first.add(b.row)
       const x = Math.round(b.x)
+      if (first.has(b.row)) {
+        if (dated.has(b.row)) beside.push(x)
+        dated.delete(b.row)
+        continue
+      }
+      first.add(b.row)
+      if (dateOnly(b.text)) dated.add(b.row)
+      if (!run || b.y - above.y > 1.9 * Math.max(b.size, above.size) || b.y < above.y) run = new Map()
+      above = b
+      runs.set(b.row, run)
+      const place = run.get(x) ?? run.set(x, { lines: 0, small: 0 }).get(x)
+      place.lines++
+      if (!/^[\p{Lu}\p{N}]/u.test(b.text.trim())) place.small++
       starts.set(x, (starts.get(x) || 0) + 1)
     }
     const near = x => [-1, 0, 1].reduce((n, d) => n + (starts.get(Math.round(x) + d) || 0), 0)
-    const margin = Math.min(...[...starts.keys()].filter(x => near(x) > 1))
+    if (beside.length > 1) base ??= Math.min(...beside)
+    // Four lines or more in one block, at one place, and each begins like a sentence: none of them is the rest of another.
+    const apart = b => { const p = runs.get(b.row)?.get(Math.round(b.x)); return !!p && p.lines > 3 && !p.small }
+    const margin = base ?? Math.min(...[...starts.keys()].filter(x => near(x) > 1))
     function item(now, before) {
+      if (now.dot) return true
+      if ([-1, 0, 1].some(d => dotted.has(Math.round(now.x) + d)) && !now.bold && before && Math.abs(before.x - now.x) <= 2) return false
       const indent = now.x - margin
       if (!(indent >= 6 && indent <= 72) || near(now.x) < 2 || now.bold) return false
       if (!before || Math.abs(before.x - now.x) > 2) return !!before && before.x < now.x
+      if (open.test(before.text.trim())) return false
+      return apart(now) || room(now, before)
+    }
+    // The first word would have fit on the line above, so somebody began a new line on purpose.
+    const open = /(?:^|[\s])(?:and|or|of|the|a|an|in|on|at|to|for|by|with|from|as|&)$|[,/&\p{Pd}]$/iu
+    function room(now, before) {
       const word = now.text.trimStart().split(/\s/)[0].length + 1
-      return before.right + (now.right - now.x) * word / Math.max(now.text.length, 1) < edge - 2
+      return before.right + (now.right - now.x) * word / Math.max(now.text.length, 1) < (/^[\p{Lu}\p{N}]/u.test(now.text.trim()) && !open.test(before.text.trim()) ? Math.max(edge, wide) : edge) - 2
     }
     function flush() {
       if (!line) return
-      const gap = previous ? Math.max(0, (line.y - previous.y) / Math.max(line.size, previous.size, 1) - 1.2) : 0
-      out.add(logical(line.text.trim()), Math.round(line.size * 100) / 100, line.bold, gap, item(line, previous), page)
+      const gap = previous ? Math.max(0, (line.y - previous.y) / Math.max(line.size, previous.size, 1) - 1.2) : side ? 1 : 0
+      const fresh = !!previous && Math.abs(previous.x - line.x) <= 2 && /^[\p{Lu}\p{N}]/u.test(line.text.trim()) && !open.test(previous.text.trim()) && !([-1, 0, 1].some(d => dotted.has(Math.round(line.x) + d)) && !line.dot) && (apart(line) || room(line, previous))
+      const full = !!previous && !fresh && Math.abs(previous.x - line.x) <= 2 && !room(line, previous)
+      out.add(logical(line.text.trim()), Math.round(line.size * 100) / 100, line.bold, gap, item(line, previous), page, fresh, full)
       previous = line
     }
     for (const b of list) {
@@ -1822,6 +1881,7 @@ function layout({ pieces, pageWidth }, page, out, limit) {
     return
   }
   const left = [], right = [], top = []
+  const lines = blocks.filter(b => b.x >= split && !dateOnly(b.text)), stands = b => lines.filter(o => Math.abs(o.x - b.x) < 2).length > 2
   const leftRows = new Set(blocks.filter(b => b.right <= split).map(b => b.row))
   let firstColumnY = Infinity
   for (const b of blocks) {
@@ -1829,7 +1889,7 @@ function layout({ pieces, pageWidth }, page, out, limit) {
   }
   for (const b of blocks) {
     if (b.x < split && b.right > split && b.y < firstColumnY) top.push(b)
-    else if (b.x >= split && !(dateOnly(b.text) && leftRows.has(b.row))) right.push(b)
+    else if (b.x >= split && !(dateOnly(b.text) && leftRows.has(b.row) && !stands(b))) right.push(b)
     else left.push(b)
   }
   // Headings or dates in the margin, each beside its own text: that is one page read from top to bottom, not two columns.
@@ -1844,7 +1904,7 @@ function layout({ pieces, pageWidth }, page, out, limit) {
       notes.every((b, i) => { const next = notes[i + 1]; return right.some(r => r.y >= b.y - b.size / 2 && (!next || r.y < next.y - b.size / 2)) })) {
     const own = new Set(notes)
     emit(blocks.filter(b => !own.has(b)).concat(notes.map(b => dateOnly(b.text) ? b : { ...b, x: start, row: { y: b.y } }))
-      .sort((a, b) => Math.abs(a.y - b.y) > Math.max(a.size, b.size) / 3 ? a.y - b.y : own.has(b) - own.has(a) || (b.row.parts ? 0 : 1) - (a.row.parts ? 0 : 1) || a.x - b.x))
+      .sort((a, b) => Math.abs(a.y - b.y) > Math.max(a.size, b.size) / 3 ? a.y - b.y : own.has(b) - own.has(a) || (b.row.parts ? 0 : 1) - (a.row.parts ? 0 : 1) || a.x - b.x), false, Math.round(start))
     return
   }
   function dimensions(list) {
@@ -1860,8 +1920,9 @@ function layout({ pieces, pageWidth }, page, out, limit) {
   const rightFirst = r.width > l.width * 1.15 && l.size < r.size ||
     l.width > r.width * 1.15 && r.size > l.size
   emit(top)
-  emit(rightFirst ? right : left)
-  emit(rightFirst ? left : right)
+  const show = (list, side) => emit(list, side, null, list === left ? split : undefined)
+  show(rightFirst ? right : left, false)
+  show(rightFirst ? left : right, true)
 }
 
 async function pdf(bytes, out, limit) {

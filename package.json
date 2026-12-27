@@ -16,7 +16,7 @@
     "check:pdf": "node checks/test-pdf.mjs",
     "check:saving": "node checks/test-save.mjs",
     "check:first": "node checks/test-first.mjs",
-    "check:old": "node checks/old-resumes.mjs && node checks/test-old.mjs",
+    "check:old": "node checks/old-resumes.mjs && node checks/switch.mjs all && node checks/test-old.mjs",
     "check": "node checks/all.mjs",
     "check:take": "node checks/test-take.mjs",
     "check:offline": "node checks/test-offline.mjs",

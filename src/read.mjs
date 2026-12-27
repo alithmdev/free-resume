@@ -6,7 +6,8 @@ const headings = {
     'lebenslauf', 'السيرة الذاتية', 'سيرة ذاتية',
   ],
   contact: [
-    'contact', 'contact information', 'contact details', 'personal details',
+    'contact', 'contact information', 'contact details', 'contact info', 'contact me', 'get in touch',
+    'details', 'personal details', 'personal information', 'personal info',
     'contacto', 'datos personales', 'coordonnées', 'kontakt', 'kontaktdaten',
     'معلومات الاتصال', 'بيانات الاتصال', 'المعلومات الشخصية',
   ],
@@ -68,7 +69,7 @@ for (const [kind, words] of Object.entries(headings)) {
 }
 
 const role = /(?:^|[^\p{L}])(?:engineer|developer|designer|manager|director|lead|analyste?|consultant|architect|specialist|coordinator|assistant|associate|administrator|officer|intern|writer|editor|accountant|teacher|lecturer|nurse|technician|researcher|scientist|founder|supervisor|executive|programmer|recruiter|salesperson|owner|president|principal|captain|driver|mechanic|electrician|plumber|carpenter|welder|painter|operator|worker|helper|labou?rer|cook|baker|barista|bartender|waiter|waitress|server|host|hostess|cashier|clerk|receptionist|secretary|bookkeeper|representative|agent|guard|cleaner|caregiver|nanny|tutor|trainer|coach|instructor|librarian|lawyer|attorney|paralegal|pharmacist|dentist|therapist|paramedic|firefighter|photographer|illustrator|animator|translator|interpreter|journalist|cartographer|surveyor|planner|buyer|broker|banker|teller|economist|statistician|biologist|chemist|physicist|psychologist|volunteer|apprentice|trainee|fellow|ceo|cto|cfo|ingenier[oa]|desarrollador[a]?|diseñador[a]?|gerente|analista|consultor[a]?|profesor[a]?|asistente|ingénieur[e]?|développeur|développeuse|responsable|directeur|directrice|chef|technicien|entwickler(?:in)?|ingenieur(?:in)?|leiter(?:in)?|berater(?:in)?|mitarbeiter(?:in)?|مهندس[ة]?|مطور[ة]?|مدير[ة]?|مصمم[ة]?|محلل[ة]?|مساعد[ة]?|معلم[ة]?|محاسب[ة]?|باحث[ة]?|مستشار[ة]?)(?=$|[^\p{L}])/iu
-const degree = /(?:^|[^\p{L}])(?:bachelor|master|doctorate|diploma|certificate|associate|ph\.?d|[bm]\.?\s?(?:a|s|sc|eng|tech)|mba|grado|licenciatura|máster|doctorado|licence|maîtrise|doctorat|diplôme|diplom|abitur|بكالوريوس|ماجستير|دكتوراه|دبلوم)(?=$|[^\p{L}])/iu
+const degree = /(?:^|[^\p{L}])(?:bachelor|master|doctorate|diploma|certificate|apprenticeship|associate|ph\.?d|[bm]\.?\s?(?:a|s|sc|eng|tech)|mba|grado|licenciatura|máster|doctorado|licence|maîtrise|doctorat|diplôme|diplom|abitur|بكالوريوس|ماجستير|دكتوراه|دبلوم)(?=$|[^\p{L}])/iu
 const school = /university|college|institute|school|universidad|instituto|université|école|universität|hochschule|جامعة|كلية|معهد|مدرسة/iu
 
 const month = [
@@ -86,21 +87,25 @@ const month = [
 
 const year = String.raw`(?:19|20|١٩|٢٠|۱۹|۲۰)\p{Nd}{2}`
 const now = 'present|current|now|today|presente|actualidad|actual|hoy|aujourd’hui|aujourd\'hui|présent|heute|aktuell|الآن|الحاضر|حتى الآن|حاليا|حالياً'
-const stamp = String.raw`(?:(?:(?:${month})\.?\s+(?:de\s+)?|\p{Nd}{1,2}\/)?${year}|${now})`
+const stamp = String.raw`(?:${year}-(?:0[1-9]|1[0-2])|(?:(?:${month})\.?\s+(?:de\s+)?|\p{Nd}{1,2}\/)?${year}|${now})`
 const datePattern = new RegExp(
   String.raw`(?<![\p{L}\p{N}])(${stamp})(?:\s*(?:[\p{Pd}−]|to|a|à|bis|إلى|حتى)\s*(${stamp}))?(?![\p{L}\p{N}])`, 'iu'
 )
 
+// Dates in a narrow column of their own, the end under the start: "2020 –⇥Nurse" over "Present⇥Bay Hospital".
+const dateOver = new RegExp(String.raw`^(${stamp})(?:\s*[\p{Pd}−]?\t\s*|\s*[\p{Pd}−]\s+)(.+)$`, 'iu')
+const dateUnder = new RegExp(String.raw`^[\p{Pd}−]?\s*(${stamp})\t\s*(.+)$`, 'iu')
+
 const marker = /^(?:[•▪◦‣●·⁃]|\p{Pd}(?=\s))\s*/u
 const pageNumber = /^(?:(?:page|página|seite|صفحة)\s*)?\p{Nd}{1,3}(?:\s*(?:\/|of|de|sur|von|من)\s*\p{Nd}{1,3})?$/iu
-const divider = /[|•·,،;؛]|\s+at\s+|\s[\p{Pd}−]\s|[–—―]|\t|\s{2,}/iu
+const divider = /[|•·;؛]|(?<!\p{Nd})[,،]|[,،](?!\p{Nd})|\s+at\s+|\s[\p{Pd}−]\s|[–—―]|\t|\s{2,}/iu
 const linkSource = String.raw`(?:https?:\/\/|www\.)[^\s|•·]+|(?:[\p{L}\p{N}-]+\.)+(?:com|org|net|io|dev|me|co|edu|de|fr|es|uk|app|tech)(?:[/?#][^\s|•·]*)?`
 const linkPattern = new RegExp(linkSource, 'iu')
 const contacts = new RegExp(
   String.raw`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}|${linkSource}|(?<!\p{Nd})(?:\+?\p{Nd}|\(\p{Nd})[\p{Nd}(). /-]{5,38}\p{Nd}(?!\p{Nd})`, 'giu'
 )
-const contactLabel = /^(?:e-?mail|phone|tel(?:ephone)?|mobile|website|web|linkedin|github|correo(?: electrónico)?|teléfono|móvil|téléphone|tél|site|telefon|handy|هاتف|الهاتف|البريد الإلكتروني|الموقع الإلكتروني)\s*[:：]\s*/iu
-const placeLabel = /^(?:location|address|based in|ubicación|dirección|adresse|ville|wohnort|standort|العنوان|الموقع|المدينة)\s*[:：]\s*/iu
+const contactLabel = /^(?:e-?mail|phone|tel(?:ephone)?|mobile|website|web|linkedin|github|correo(?: electrónico)?|teléfono|móvil|téléphone|tél|site|telefon|handy|هاتف|الهاتف|البريد الإلكتروني|الموقع الإلكتروني)(?:\s*[:：]\s*|\s+(?=[(+\p{Nd}]|\S+@|www\.|https?:))/iu
+const placeLabel = /^(?:location|address|based in|ubicación|dirección|adresse|ville|wohnort|standort|العنوان|الموقع|المدينة)(?:\s*[:：]\s*|\s+(?=[^,،]{2,40}[,،]\s*\S))/iu
 const nameLabel = /^(?:name|full name|nombre|nom|الاسم)\s*[:：]\s*/iu
 
 function fits(text, limit) {
@@ -117,7 +122,8 @@ function prepare(lines) {
   for (const value of Array.isArray(lines) ? lines : []) {
     const source = typeof value === 'string' ? { text: value } : value
     if (typeof source?.text !== 'string') continue
-    const raw = source.text.trim()
+    // Dots or stars for how good somebody is say nothing in words.
+    const raw = source.text.replace(/\s*[●○◦•★☆■□▪▫⬤◯](?:\s?[●○◦•★☆■□▪▫⬤◯]){2,}\s*$/u, '').trim()
     if (!raw) {
       gap = true
       continue
@@ -138,8 +144,14 @@ function prepare(lines) {
       raw, text, bullet, bold: source.bold === true, left: [],
       size: Number.isFinite(source.size) ? source.size : 0,
       gap: gap ? 1 : Number.isFinite(source.gap) ? source.gap : 0,
+      fresh: source.fresh === true, full: source.full === true,
     }
     if (!text || raw.length > 4096) leave(row)
+    const over = rows.at(-1), from = over && !over.bullet && over.text.match(dateOver), to = from && !bullet && text.match(dateUnder)
+    if (to && !datePattern.test(from[2]) && !datePattern.test(to[2])) {
+      over.text = `${from[2]}\t${from[1]} – ${to[1]}`
+      row.text = to[2]
+    }
     rows.push(row)
     gap = false
   }
@@ -157,6 +169,8 @@ function styleOf(rows) {
 function heading(row, group, next, style) {
   const { text, bullet } = row
   if (bullet) return
+  // A first and a last name in two big lines.
+  if (group.kind === 'top' && group.rows.length === 1 && row.size >= 16 && Math.abs(row.size - group.rows[0].size) < 0.6) return
   const colon = text.search(/[:：]/u)
   const title = (colon < 0 ? text : text.slice(0, colon)).trim()
   if (!title || title.length > 160) return
@@ -169,7 +183,7 @@ function heading(row, group, next, style) {
   if (!group.rows.length || title.length > 80 || !/\p{L}/u.test(title)) return
   if (/[|@•·,،.!?]/u.test(title) || datePattern.test(title) || linkPattern.test(title)) return
   if (role.test(title) || degree.test(title) || school.test(title)) return
-  const upper = title === title.toUpperCase() && title !== title.toLowerCase()
+  const upper = title === title.toUpperCase() && title !== title.toLowerCase() && !(group.kind === 'skills' && /\p{N}/u.test(title))
   const alike = style && Math.abs(row.size - style.size) <= 0.6 && row.bold === style.bold && row.gap >= style.gap && row.gap >= 0.5 && (!style.caps || upper)
   if (style && !alike && !upper) return
   const formatted = alike || (row.bold && row.gap >= 0.5) || (row.size >= 13 && row.gap >= 0.5)
@@ -216,7 +230,7 @@ function edges(text) {
 }
 
 function top(rows, resume, sure) {
-  const candidates = []
+  const candidates = [], intro = []
   const limits = { name: 160, email: 320, phone: 60, website: 1000, location: 160 }
 
   const bare = text => text.toLowerCase().replace(/^https?:\/\/|^www\.|\/$/g, '').replace(/^www\./, '')
@@ -228,13 +242,21 @@ function top(rows, resume, sure) {
     } else leave(row, text)
   }
 
+  let story = false
   for (const [index, row] of rows.entries()) {
+    // An opening text without a heading.
+    const words = row.text.split(/\s+/u).length, last = intro.at(-1)
+    story = !row.bullet && !contactsIn(row.text) && (story ? row.gap < 0.7 && Math.abs(row.size - last.size) < 0.6 && row.bold === last.bold : !last && index > 0 && words > 8)
+    if (story) {
+      intro.push(row)
+      continue
+    }
     if (index >= 12 || row.bullet || row.text.length > 1000) {
       leave(row)
       continue
     }
     const shared = contactsIn(row.text)
-    for (const piece of row.text.split(/[|•·]/u)) {
+    for (const piece of row.text.split(/[|•·\t]/u)) {
       const part = piece.trim().replace(contactLabel, '')
       if (!part) continue
       let offset = 0
@@ -283,11 +305,25 @@ function top(rows, resume, sure) {
     return choice
   }
 
+  const text = intro.map(r => r.text).join(' ')
+  const tells = /[.!?](?:\s|$)/u.test(text) && text.split(/\s+/u).length > 14
+  if (!tells) for (const row of intro) candidates.push({ row, text: row.text, nameScore: -1, placeScore: -1 })
+
   const name = !resume.name && best('nameScore', 0)
   if (name) {
     name.used = true
+    const at = rows.indexOf(name.row), more = name.row.size >= 16 && name.text === name.row.text && candidates.find(c => !c.used && c.nameScore >= 0 && c.text === c.row.text &&
+      Math.abs(rows.indexOf(c.row) - at) === 1 && Math.abs(c.row.size - name.row.size) < 0.6 && c.row.bold === name.row.bold)
+    if (more) {
+      more.used = true
+      name.text = rows.indexOf(more.row) < at ? more.text + ' ' + name.text : name.text + ' ' + more.text
+      if (rows.indexOf(more.row) > at) name.row = more.row
+    }
     set(name.row, 'name', name.text, name.named || name.row.size >= 16 ? 0.95 : 0.8)
   }
+  // Two words alone right under the name are what somebody does, not where.
+  const under = name && rows[rows.indexOf(name.row) + 1]
+  for (const c of candidates) if (c.row === under && c.text === under.text && !c.located && !/[,،]/u.test(c.text) && /\s/u.test(c.text) && !isRegion(c.text)) c.placeScore = -1
   const place = !resume.location && best('placeScore', 0)
   if (place) {
     place.used = true
@@ -306,6 +342,7 @@ function top(rows, resume, sure) {
   for (const item of candidates) {
     if (!item.used) leave(item.row, item.text)
   }
+  return tells ? intro : []
 }
 
 function append(row, list, text, count, limit, wrap = false) {
@@ -327,7 +364,7 @@ function paragraph(row, target, field, limit, text = row.text) {
 function dateParts(row) {
   const { text } = row
   const match = !row.bullet && text.match(datePattern)
-  if (!match) return { row, text }
+  if (!match || (!match[2] && !/\p{Nd}/u.test(match[1]))) return { row, text }
   let before = text.slice(0, match.index).trim()
   let after = text.slice(match.index + match[0].length).trim()
   if (before.endsWith('(') && after.startsWith(')')) {
@@ -377,15 +414,17 @@ const commas = text => text.split(/\s*[,،]\s*/u).filter(Boolean).reduce((out, p
   return out
 }, [])
 
+const organisation = /(?:^|[^\p{L}])(?:hospital|clinic|school|university|college|institute|academy|group|company|studio|services?|agency|bank|store|garage|restaurant|hotel|center|centre|partners|solutions|systems|labs?|foundation|inc|llc|ltd|corp|gmbh)(?=$|[^\p{L}])/iu
+
 // Two lines, "Nurse, emergency" over "Bay Hospital, Dunmere, Texas" or "Teacher, grades 6 to 8, Hill School" over "Dunmere, Texas":
 // what stands on the second line tells which comma on the first one belongs to the job.
 function twoLines([first, second]) {
   if (!second || !/[,،]/u.test(first.text) || /[|•·\t–—]|\s-\s|\s{2,}/u.test(first.text)) return null
   const one = commas(first.text), dots = second.text.split(/\s*[|•·]\s*|\s{2,}|\t/u).map(edges).filter(Boolean)
   const two = dots.length > 1 ? [dots[0], dots.slice(1).join(', ')] : commas(second.text)
-  const place = dots.length < 2 && (two.length === 1 || (two.length === 2 && isRegion(two[1])))
+  const place = dots.length < 2 && !organisation.test(second.text) && (two.length === 1 || (two.length === 2 && isRegion(two[1])))
   if (place) return one.length < 3 ? null : [{ row: first.row, text: one.slice(0, -1).join(', ') }, { row: first.row, text: one.at(-1) }, second]
-  return [first, { row: second.row, text: two[0] }, { row: second.row, text: two.slice(1).join(', ') }]
+  return [first, { row: second.row, text: two[0] }, { row: second.row, text: two.slice(1).join(', ') }].filter(part => part.text)
 }
 
 function dated(rows, list, study) {
@@ -422,6 +461,9 @@ function dated(rows, list, study) {
       !school.test(fields[1].text)) {
       fields.unshift(fields.splice(1, 1)[0])
     }
+    // "Nurse, ICU" under the name of the hospital: what comes after the comma belongs to the job, a place would be a region.
+    if (!whole && index === 1 && fields.length === 3 && entry.heads.length === 2 && fields[0].row === fields[2].row && fields[1].row !== fields[2].row &&
+      !/[|•·\t]/u.test(entry.heads[1].text) && !/[,،]/u.test(fields[2].text) && !isRegion(fields[2].text)) fields[0] = { ...fields[0], text: `${fields[0].text}, ${fields.pop().text}` }
     for (const [i, part] of fields.entries()) {
       const field = [main, other, 'location'][i]
       if (fits(part.text, field === 'location' ? 160 : 200)) item[field] = part.text
@@ -449,7 +491,8 @@ function dated(rows, list, study) {
       leave(row)
       continue
     }
-    const sentence = !date && (/[.!?。؟]$/u.test(text) || text.split(/\s+/u).length > 12)
+    const words = text.split(/\s+/u), small = words.slice(1).filter(w => /^[\p{Ll}\p{N}]/u.test(w)).length
+    const sentence = !date && (/[.!?。؟]$/u.test(text) || words.length > 12 || (words.length > 5 && small * 2 >= words.length && !/[|\t•·–—]/u.test(text)))
     const signal = !sentence && clue.test(text)
     const divided = !sentence && divider.test(text)
     const nextDate = next?.date && (!next.text || !next.leading)
@@ -481,10 +524,18 @@ function dated(rows, list, study) {
       entry.dateRow = row
     }
     if (!text) continue
-    if (row.bullet || entry.details.length || entry.fields.length === 3) {
+    // After the job and the company a longer line is what somebody did, not where.
+    const told = entry.fields.length === 2 && entry.heads.length > 1 && !date && row.fresh && (sentence || (!divided && words.length > 4))
+    // A long title that goes on in the next line.
+    const head = entry.heads.at(-1)
+    if ((row.full || (next && !next.row.bold && row.gap + 0.15 < next.row.gap)) && row.bold && head?.row.bold && head.row === entry.rows.at(-2) && !date && !entry.date && !entry.details.length && !divided && head.text === entry.fields.at(-1)?.text) {
+      head.text = entry.fields.at(-1).text = head.text + ' ' + text
+      continue
+    }
+    if (row.bullet || told || entry.details.length || entry.fields.length === 3) {
       const head = !!date && !row.bullet && !entry.details.length && entry.heads.length === 1
       if (head) entry.heads.push({ row, text })
-      entry.details.push({ row, text, head, wrap: !row.bullet && row.gap < 1 && entry.details.length > 0 })
+      entry.details.push({ row, text, head, wrap: !row.bullet && !row.fresh && row.gap < 1 && entry.details.length > 0 })
     } else {
       entry.heads.push({ row, text })
       for (const value of columns(text, 3 - entry.fields.length).map(edges).filter(Boolean)) {
@@ -550,10 +601,15 @@ function custom(group, list) {
 
 export function readResume(lines) {
   const resume = blank(), sure = {}
-  const rows = prepare(lines)
-  for (const group of groupsOf(rows)) {
+  const rows = prepare(lines), groups = groupsOf(rows), intro = []
+  // "Training" with dates is the education of somebody who has no other.
+  if (!groups.some(g => g.kind === 'education')) {
+    const g = groups.find(g => g.kind === 'custom' && /^(?:training|apprenticeship|studies|schooling)$/iu.test(g.title) && g.rows.some(r => r.text.match(datePattern)?.[2]))
+    if (g) g.kind = 'education'
+  }
+  for (const group of groups) {
     const { kind, rows: body } = group
-    if (kind === 'top') top(body, resume, sure)
+    if (kind === 'top') intro.push(...top(body, resume, sure))
     else if (kind === 'summary') {
       for (const row of body) paragraph(row, resume, 'summary', 4000)
     } else if (kind === 'work' || kind === 'education') {
@@ -566,6 +622,10 @@ export function readResume(lines) {
       }
     } else if (kind === 'projects') projects(body, resume.projects)
     else if (kind === 'custom') custom(group, resume.custom)
+  }
+  for (const row of intro) {
+    if (groups.some(g => g.kind === 'summary')) leave(row)
+    else paragraph(row, resume, 'summary', 4000)
   }
   const result = clean(resume)
   for (const [field, value] of Object.entries(result)) {
