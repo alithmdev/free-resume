@@ -19,7 +19,7 @@
     "category": "Productivity",
     "shortDescription": "Write your resume, save a real PDF",
     "longDescription": "Write your resume, see the real page while you type, save a PDF with real text. No account, nothing is uploaded, works without internet.",
-    "licenseFile": "../LICENSE",
+    "resources": { "../LICENSE": "LICENSE.txt", "../fonts/licenses/": "font-licenses/" },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "windows": { "webviewInstallMode": { "type": "embedBootstrapper", "silent": true }, "nsis": { "installMode": "currentUser" } },
     "macOS": { "minimumSystemVersion": "13.3", "signingIdentity": "-" }
