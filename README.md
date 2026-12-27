@@ -10,6 +10,8 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 The same app in its own window. It works without internet, and it asks you where to save each file. Take the file for your computer from the [latest release](https://github.com/alithmdev/free-resume/releases/latest):
 
+<img src="docs/desktop.png" width="720" alt="The installed app on Windows with a made-up resume">
+
 | Your computer | File |
 |---|---|
 | Windows 10 or 11, 64-bit | `Free-Resume-…-Windows.exe` |
