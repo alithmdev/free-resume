@@ -1,7 +1,9 @@
 # Changes
 
-## Unreleased
+## 0.2.0, December 28, 2026
 
+- An app to install on Windows, Mac and Linux, built from the same code on GitHub's machines. It works without internet and asks you where to save each file
+- A check on all three systems: the app goes through itself, saves every kind of file, and each file is read back
 - Fixed: opening Style with the keyboard left you outside of the panel. A screen reader now skips the small design pictures and icons, the buttons around them have names
 - A check that walks through the whole app with the keyboard alone
 - Online at [alithm.dev/resume](https://alithm.dev/resume/)

@@ -38,7 +38,7 @@ jobs:
           rustup toolchain install $RUST --profile minimal --no-self-update
           rustup default $RUST
           if [ "$RUNNER_OS" = macOS ]; then rustup target add x86_64-apple-darwin aarch64-apple-darwin; fi
-          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q; sudo apt-get install -qy libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils xvfb imagemagick; fi
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q; sudo apt-get install -qy libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils xvfb imagemagick dbus-x11; fi
           npm ci --ignore-scripts
           npm ci --ignore-scripts --prefix desktop
       - name: The app and its own tests
@@ -80,7 +80,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -qy ./desktop/target/release/bundle/deb/*.deb
-          xvfb-run -a -s "-screen 0 1400x900x24" bash -c 'free-resume & P=$!; sleep 12; kill -0 $P; import -window root out/installed.png; kill $P'
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1400x900x24" bash -c 'free-resume & P=$!; for i in $(seq 30); do sleep 2; import -window root out/installed.png; C=$(identify -format %k out/installed.png); [ "$C" -gt 2000 ] && break; done; sleep 3; import -window root out/installed.png; kill -0 $P; kill $P; echo "ok   drawn after about $((i * 2)) s, $C colors"; [ "$C" -gt 2000 ]'
           docker run --rm -v "$PWD/desktop/target/release/bundle/rpm:/rpm:ro" fedora:43 bash -c 'dnf install -qy /rpm/*.rpm && ! ldd /usr/bin/free-resume | grep "not found" && echo "ok   installs on Fedora"'
       - name: Collect
         if: always()
