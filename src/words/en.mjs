@@ -25,6 +25,14 @@ export default {
     custom: { h: 'Your own sections', add: 'Add a section of your own', title: 'Heading, like Languages or Volunteering', items: 'One per line' },
     safe: 'Keep it safe', safeSay: 'Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.', backup: 'Save a backup file', open: 'Open a backup or an old resume', clear: 'Start over',
   },
+  jobs: {
+    all: 'Your versions', main: 'Main resume', nameless: n => `Job ${n}`, first: 'Make a version for a job', another: 'Another job',
+    h: 'A version for one job', say: 'Paste the ad. You get a copy of your resume to change for this job, and you see which words of the ad it doesn\'t have. The one you have now stays as it is.',
+    paste: 'The job ad', make: 'Make the version', title: 'Job', company: 'Company', ad: 'The job ad', drop: 'Remove this version',
+    missing: 'In the ad, not in your resume', tap: 'Tap one to add it to your skills. Only the ones that are true.', near: w => `you wrote ${w}`, none: 'Every word we looked for is in your resume.', has: 'Already there:',
+    little: 'There is too little text in this ad to compare.', offline: 'The part that compares did not load. Check your connection.', full: 'That is the most versions there can be. Remove an old one first.',
+    gone: 'Version removed. This is your main resume.', added: w => `${w} is in your skills now.`,
+  },
   look: {
     designs: { classic: 'Classic', bold: 'Bold', press: 'Press', margin: 'Margin', stripe: 'Stripe', compact: 'Compact' },
     colors: { ink: 'Black', blue: 'Blue', wine: 'Wine', green: 'Green', red: 'Red', plum: 'Plum', orange: 'Orange', teal: 'Teal' },
@@ -44,7 +52,7 @@ export default {
     clear: ['Start over?', 'The page becomes empty. Undo brings this one back.', 'Start over'], empty: 'Empty page.',
     inApp: app => [`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.'], came: 'Your resume came along. Download it here.', cameBroken: 'The resume in this link could not be read.',
   },
-  ways: [['pdf', 'PDF', 'Looks exactly like this page. Send this one.'], ['word', 'Word', 'To change it in Word, or when a site asks for it.'], ['copy', 'Copy the text', 'For forms that want it pasted in.'], ['text', 'Text file', 'Only words, no design.']],
+  ways: [['pdf', 'PDF', 'Looks exactly like this page. Send this one.'], ['word', 'Word', 'For sites that ask for Word, or to edit there.'], ['copy', 'Copy the text', 'For forms that want it pasted in.'], ['text', 'Text file', 'Only words, no design.']],
   file: { word: 'Resume.docx', text: 'Resume.txt', pdf: 'Resume.pdf', backup: 'resume-backup.json', title: name => name ? `${name}, resume` : 'Resume' },
   old: {
     reading: 'Reading your resume.', none: 'There was no text in this file.', done: 'Your resume is in. Read it over once.', doneLeft: 'Your resume is in. A few lines found no place, they are at the top.', backup: 'Backup opened.', part: 'The part that reads files did not load. Check your connection and try again.',

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A version per job: paste the ad, get a copy of your own and the words of the ad it doesn't have
+- Ten made-up people from ten jobs write their resume in the app and get every word back from PDF, Word and text
+- Old resumes with headings or dates in the margin are read in the right order, and commas inside a job title or a degree stay there
+- Fixed: typing right after Start could land in the wrong field; tapping a design and quickly back again was ignored; a made-up backup file could keep the app from opening
 - Word download with real styles in the look of each design, plain text to copy or save
 - Four more designs: Press, Margin, Stripe and Compact
 - Font, your own color, letter size and spacing by hand

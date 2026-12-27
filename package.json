@@ -17,6 +17,7 @@
     "check:saving": "node checks/test-save.mjs",
     "check:first": "node checks/test-first.mjs",
     "check:old": "node checks/old-resumes.mjs && node checks/test-old.mjs",
+    "check": "node checks/all.mjs",
     "check:take": "node checks/test-take.mjs",
     "check:sizes": "node checks/test-sizes.mjs"
   },

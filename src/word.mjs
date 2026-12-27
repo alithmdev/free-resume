@@ -163,7 +163,7 @@ function content(r, o) {
   function dated(row, title, organization) {
     const first = part(title)
     const company = part(organization)
-    const dates = [row.start, row.end].map(s => validText(s).trim()).filter(Boolean).join(' – ')
+    const dates = [...new Set([row.start, row.end].map(s => validText(s).trim()))].filter(Boolean).join(' – ')
     return [
       paragraph('Heading2', first || company),
       paragraph('Place', ...joined([

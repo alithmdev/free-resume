@@ -13,6 +13,7 @@ Type your name and the page is there. Write on one side, see the finished page o
 - "Make it one page" finds the largest letters and spacing that fit. If it can't fit at a size people can read, it tells you how many lines are too many
 - One-click PDF: real letters you can select and search, tagged headings, working links, usually under 50 KB
 - Word file with real styles, for sites that ask for one, and plain text to copy into forms
+- A version for every job: paste the ad, see which of its words your resume doesn't have, change the copy, and the main one stays as it is
 - Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Laptop and phone, down to a 320 pixel screen
@@ -24,7 +25,6 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## What comes next
 
-- [ ] A version for each job, with the words from the ad you haven't used
 - [ ] Cover letters in the same design
 - [ ] A board for your applications
 

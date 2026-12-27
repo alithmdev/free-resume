@@ -36,10 +36,10 @@ const headings = {
   ],
   skills: [
     'skills', 'technical skills', 'core skills', 'key skills', 'competencies',
-    'core competencies', 'skills and abilities', 'languages', 'tools', 'technologies',
-    'habilidades', 'habilidades técnicas', 'competencias', 'aptitudes', 'idiomas',
-    'compétences', 'compétences techniques', 'savoir-faire', 'langues',
-    'kenntnisse', 'fähigkeiten', 'kompetenzen', 'fachkenntnisse', 'sprachen',
+    'core competencies', 'skills and abilities', 'tools', 'technologies',
+    'habilidades', 'habilidades técnicas', 'competencias', 'aptitudes',
+    'compétences', 'compétences techniques', 'savoir-faire',
+    'kenntnisse', 'fähigkeiten', 'kompetenzen', 'fachkenntnisse',
     'المهارات', 'المهارات التقنية', 'المهارات الفنية', 'اللغات', 'مهارات',
   ],
   projects: [
@@ -48,6 +48,7 @@ const headings = {
     'projekte', 'ausgewählte projekte', 'المشاريع', 'المشروعات', 'مشاريع',
   ],
   custom: [
+    'languages', 'idiomas', 'langues', 'sprachen', 'licenses', 'licenses and certifications',
     'awards', 'honors', 'honours', 'achievements', 'publications', 'interests',
     'hobbies', 'certifications', 'certificates', 'volunteering', 'volunteer experience',
     'references', 'additional information', 'training', 'courses',
@@ -145,7 +146,15 @@ function prepare(lines) {
   return rows
 }
 
-function heading(row, group, next) {
+// Headings of one resume look alike. The ones we know show how the others look.
+function styleOf(rows) {
+  const known = rows.filter(r => !r.bullet && !['title', undefined].includes(sections.get(key(r.text.replace(/[:：]\s*$/u, '')))))
+  if (known.length < 2 || known.some(r => Math.abs(r.size - known[0].size) > 0.6 || r.bold !== known[0].bold)) return null
+  if (!known[0].size && known.some(r => r.text !== r.text.toUpperCase() || r.text === r.text.toLowerCase())) return null
+  return { caps: !known[0].size, size: known[0].size, bold: known[0].bold, gap: Math.min(...known.slice(1).map(r => r.gap)) * 0.85 }
+}
+
+function heading(row, group, next, style) {
   const { text, bullet } = row
   if (bullet) return
   const colon = text.search(/[:：]/u)
@@ -154,18 +163,21 @@ function heading(row, group, next) {
   const rest = colon < 0 ? '' : text.slice(colon + 1).trim()
   let kind = sections.get(key(title))
   if (kind === 'title' && /résumé/iu.test(title) && group.rows.length) kind = 'summary'
+  if (rest && /^(?:languages|idiomas|langues|sprachen)$/iu.test(title)) kind = 'skills'
   if (kind && (!rest || kind !== 'title')) return { kind, title, rest }
   if (rest || contactLabel.test(text) || placeLabel.test(text) || nameLabel.test(text)) return
   if (!group.rows.length || title.length > 80 || !/\p{L}/u.test(title)) return
   if (/[|@•·,،.!?]/u.test(title) || datePattern.test(title) || linkPattern.test(title)) return
   if (role.test(title) || degree.test(title) || school.test(title)) return
   const upper = title === title.toUpperCase() && title !== title.toLowerCase()
-  const formatted = (row.bold && row.gap >= 0.5) || (row.size >= 13 && row.gap >= 0.5)
+  const alike = style && Math.abs(row.size - style.size) <= 0.6 && row.bold === style.bold && row.gap >= style.gap && row.gap >= 0.5 && (!style.caps || upper)
+  if (style && !alike && !upper) return
+  const formatted = alike || (row.bold && row.gap >= 0.5) || (row.size >= 13 && row.gap >= 0.5)
   if (colon < 0 && !upper && !formatted) return
   if (colon < 0 && group.kind === 'skills' && title.length <= 5 && !formatted) return
   if (colon < 0 && group.kind === 'top' && next && contactsIn(next.text)) return
   if (colon < 0 && ['work', 'education', 'projects'].includes(group.kind)) {
-    if (next && (next.bullet || datePattern.test(next.text) || linkPattern.test(next.text))) return
+    if (next && !(alike && style.gap >= 0.85) && (next.bullet || datePattern.test(next.text) || linkPattern.test(next.text))) return
     if (!formatted && !group.rows.at(-1).bullet && !row.gap) return
   }
   return { kind: 'custom', title, rest: '' }
@@ -173,11 +185,11 @@ function heading(row, group, next) {
 
 function groupsOf(rows) {
   let group = { kind: 'top', rows: [] }
-  const groups = [group]
+  const groups = [group], style = styleOf(rows)
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]
     if (row.left.length) continue
-    const h = heading(row, group, rows[i + 1])
+    const h = heading(row, group, rows[i + 1], style)
     if (!h) {
       group.rows.push(row)
       continue
@@ -207,7 +219,9 @@ function top(rows, resume, sure) {
   const candidates = []
   const limits = { name: 160, email: 320, phone: 60, website: 1000, location: 160 }
 
+  const bare = text => text.toLowerCase().replace(/^https?:\/\/|^www\.|\/$/g, '').replace(/^www\./, '')
   function set(row, field, text, confidence) {
+    if (field === 'website' && resume.website && bare(text) === bare(resume.website)) return
     if (!resume[field] && fits(text, limits[field])) {
       resume[field] = text
       sure[field] = confidence
@@ -343,6 +357,37 @@ function columns(text, count) {
   return out
 }
 
+const region = new Set()
+try {
+  const names = new Intl.DisplayNames('en', { type: 'region' })
+  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
+    const code = String.fromCharCode(a, b), name = names.of(code)
+    if (name !== code) region.add(name.toLowerCase())
+  }
+} catch { /* an old browser: only the states below count */ }
+for (const s of ('alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky ' +
+  'louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada new-hampshire new-jersey new-mexico new-york ' +
+  'north-carolina north-dakota ohio oklahoma oregon pennsylvania rhode-island south-carolina south-dakota tennessee texas utah vermont virginia washington ' +
+  'west-virginia wisconsin wyoming usa uk').split(' ')) region.add(s.replace('-', ' '))
+const isRegion = text => region.has(text.toLowerCase()) || /^[A-Z]{2}$/.test(text)
+const company = /^(?:inc|llc|llp|ltd|co|corp|gmbh|ag|s\.?a|pllc|jr|sr)\.?$/i
+const commas = text => text.split(/\s*[,،]\s*/u).filter(Boolean).reduce((out, part) => {
+  if (out.length && company.test(part)) out[out.length - 1] += ', ' + part
+  else out.push(part)
+  return out
+}, [])
+
+// Two lines, "Nurse, emergency" over "Bay Hospital, Dunmere, Texas" or "Teacher, grades 6 to 8, Hill School" over "Dunmere, Texas":
+// what stands on the second line tells which comma on the first one belongs to the job.
+function twoLines([first, second]) {
+  if (!second || !/[,،]/u.test(first.text) || /[|•·\t–—]|\s-\s|\s{2,}/u.test(first.text)) return null
+  const one = commas(first.text), dots = second.text.split(/\s*[|•·]\s*|\s{2,}|\t/u).map(edges).filter(Boolean)
+  const two = dots.length > 1 ? [dots[0], dots.slice(1).join(', ')] : commas(second.text)
+  const place = dots.length < 2 && (two.length === 1 || (two.length === 2 && isRegion(two[1])))
+  if (place) return one.length < 3 ? null : [{ row: first.row, text: one.slice(0, -1).join(', ') }, { row: first.row, text: one.at(-1) }, second]
+  return [first, { row: second.row, text: two[0] }, { row: second.row, text: two.slice(1).join(', ') }]
+}
+
 function dated(rows, list, study) {
   const main = study ? 'degree' : 'role', other = study ? 'school' : 'company'
   const clue = study ? degree : role
@@ -369,8 +414,9 @@ function dated(rows, list, study) {
       return
     }
     const item = { [main]: '', [other]: '', location: '', start: '', end: '', bullets: [] }
-    const fields = entry.fields.slice()
-    const known = place(entry), index = known < 0 ? usual(fields.length) : known
+    const whole = entry.heads.length === 2 && twoLines(entry.heads)
+    const fields = whole || entry.fields.slice()
+    const known = whole ? 0 : place(entry), index = known < 0 ? usual(fields.length) : known
     if (index > 0) fields.unshift(...fields.splice(index, 1))
     else if (index < 0 && study && fields.length > 1 && school.test(fields[0].text) &&
       !school.test(fields[1].text)) {
@@ -382,6 +428,7 @@ function dated(rows, list, study) {
       else leave(part.row, part.text)
     }
     if (entry.date) {
+      if (study && !entry.date.end) entry.date = { start: '', end: entry.date.start }
       for (const field of ['start', 'end']) {
         const text = entry.date[field]
         if (fits(text, 40)) item[field] = text
@@ -389,6 +436,7 @@ function dated(rows, list, study) {
       }
     }
     for (const part of entry.details) {
+      if (whole && part.head) continue
       append(part.row, item.bullets, part.text, 50, 1000, part.wrap)
     }
     if (Object.values(item).some(value => value.length)) list.push(item)
@@ -425,7 +473,7 @@ function dated(rows, list, study) {
     }
     if (start) {
       finish()
-      entry = { rows: [], fields: [], details: [], leading: !!(date && part.leading) }
+      entry = { rows: [], fields: [], heads: [], details: [], leading: !!(date && part.leading) }
     }
     entry.rows.push(row)
     if (date) {
@@ -434,9 +482,12 @@ function dated(rows, list, study) {
     }
     if (!text) continue
     if (row.bullet || entry.details.length || entry.fields.length === 3) {
-      entry.details.push({ row, text, wrap: !row.bullet && row.gap < 1 && entry.details.length > 0 })
+      const head = !!date && !row.bullet && !entry.details.length && entry.heads.length === 1
+      if (head) entry.heads.push({ row, text })
+      entry.details.push({ row, text, head, wrap: !row.bullet && row.gap < 1 && entry.details.length > 0 })
     } else {
-      for (const value of columns(text, 3 - entry.fields.length)) {
+      entry.heads.push({ row, text })
+      for (const value of columns(text, 3 - entry.fields.length).map(edges).filter(Boolean)) {
         entry.fields.push({ row, text: value })
       }
     }

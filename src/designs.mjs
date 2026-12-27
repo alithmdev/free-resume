@@ -9,7 +9,7 @@ const mail = s => /^[^\s@<>"?:&#]+@[^\s@<>"?:&#]+$/u.test(s) ? 'mailto:' + s : u
 const contact = (r, t) => [{ text: t(r.email), field: 'email', href: mail(t(r.email)) }, { text: t(r.phone), field: 'phone' }, { text: t(r.location), field: 'location' }, { text: t(r.website).replace(/^https?:\/\/(www\.)?|\/$/gi, ''), field: 'website', href: web(t(r.website)) }]
 // In a right-to-left resume the email and the website get a line of their own: some readers scramble them there.
 const rows = ({ r, tidy: t, rtl }) => { const L = contact(r, t).filter(s => s.text); return rtl ? [L.filter(s => !s.href && s.field !== 'phone'), L.filter(s => s.href || s.field === 'phone')].filter(x => x.length) : [L] }
-const when = (r, t) => [t(r.start), t(r.end)].filter(Boolean).join(' – ')
+const when = (r, t) => [...new Set([t(r.start), t(r.end)])].filter(Boolean).join(' – ')
 
 // The parts in reading order. S says how a design sets each kind of line.
 function body({ r, put, tidy: t, names }, S) {

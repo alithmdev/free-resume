@@ -1832,6 +1832,21 @@ function layout({ pieces, pageWidth }, page, out, limit) {
     else if (b.x >= split && !(dateOnly(b.text) && leftRows.has(b.row))) right.push(b)
     else left.push(b)
   }
+  // Headings or dates in the margin, each beside its own text: that is one page read from top to bottom, not two columns.
+  const beside = right.length ? Math.min(...right.map(b => b.y)) : Infinity
+  const start = Math.min(...right.map(b => b.x)), notes = left.filter(b => b.y >= beside - b.size * 3)
+  const counts = new Map()
+  for (const b of right) counts.set(b.size, (counts.get(b.size) || 0) + 1)
+  const body = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0
+  const heading = b => (b.bold || b.size > body * 1.04 || b.text === b.text.toUpperCase()) && b.text.trim().split(/\s+/).length <= 5
+  if (notes.length > 1 && notes.length * 2 <= right.length && Math.max(...notes.map(b => b.x)) - Math.min(...notes.map(b => b.x)) < 3 &&
+      notes.every(b => heading(b) || dateOnly(b.text)) &&
+      notes.every((b, i) => { const next = notes[i + 1]; return right.some(r => r.y >= b.y - b.size / 2 && (!next || r.y < next.y - b.size / 2)) })) {
+    const own = new Set(notes)
+    emit(blocks.filter(b => !own.has(b)).concat(notes.map(b => dateOnly(b.text) ? b : { ...b, x: start, row: { y: b.y } }))
+      .sort((a, b) => Math.abs(a.y - b.y) > Math.max(a.size, b.size) / 3 ? a.y - b.y : own.has(b) - own.has(a) || (b.row.parts ? 0 : 1) - (a.row.parts ? 0 : 1) || a.x - b.x))
+    return
+  }
   function dimensions(list) {
     let min = Infinity, max = -Infinity, size = 0
     for (const b of list) {

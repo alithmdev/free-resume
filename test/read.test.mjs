@@ -207,7 +207,7 @@ const examples = [
       summary: 'Ich baue kleine Werkzeuge.',
       work: [job('Entwicklerin', 'Wolkenhaus', 'Birkenort', '2021', 'Heute',
         ['Verbesserte die Suche.'])],
-      education: [study('Master Informatik', 'Hochschule Birke', 'Birkenort', '2020', '')],
+      education: [study('Master Informatik', 'Hochschule Birke', 'Birkenort', '', '2020')],
       skills: ['Java', 'Kotlin', 'SQL'],
       custom: [{ title: 'Interessen', items: ['Buchdruck', 'Wandern'] }],
     },
@@ -406,4 +406,21 @@ test('summary and dated entry limits do not silently clip content', () => {
   assert.equal(result.resume.summary, paragraph)
   assert.equal(result.resume.work.length, 60)
   assert.deepEqual(result.left, ['More words.', ...jobs.slice(60)])
+})
+
+test('Commas inside a job or a degree stay there when the second line shows where the employer stands', () => {
+  const read = lines => readResume(['Ona Reed', 'ona@example.com', '', ...lines]).resume
+  const work = (...lines) => { const { role, company, location, bullets } = read(['Work experience', ...lines]).work[0]; return [role, company, location, bullets.length] }
+  assert.deepEqual(work('Nurse, emergency', 'Bay Hospital, Port Vale, Texas · 2020 – Present', '- Triage'), ['Nurse, emergency', 'Bay Hospital', 'Port Vale, Texas', 1])
+  assert.deepEqual(work('Teacher, grades 6 to 8, Hill School', '2018 – Present, Port Vale, Texas', '- Five classes'), ['Teacher, grades 6 to 8', 'Hill School', 'Port Vale, Texas', 1])
+  assert.deepEqual(work('Mechanic, Pine Garage', 'Port Vale, Ohio · 2019 – 2021', '- Brakes'), ['Mechanic', 'Pine Garage', 'Port Vale, Ohio', 1])
+  assert.deepEqual(work('Manager, Copper Kite, Inc., Port Vale', '2019 – 2021', '- Orders').slice(0, 1), ['Manager'])
+  assert.deepEqual(read(['Education', 'BSc, Biology', 'Birch College, Port Vale, Texas · 2012 – 2016']).education.map(e => [e.degree, e.school, e.location]), [['BSc, Biology', 'Birch College', 'Port Vale, Texas']])
+})
+
+test('Unknown headings are found by looking like the known ones, and entries are not', () => {
+  const head = text => ({ text, size: 11, bold: true, gap: 1.5 }), entry = text => ({ text, size: 10.5, bold: true, gap: .8 }), body = text => ({ text, size: 10, bold: false, gap: .2 })
+  const { resume } = readResume([{ text: 'Ona Reed', size: 24, bold: true, gap: 0 }, body('ona@example.com'), head('Skills'), body('Maps, Drawing'), head('Projects'), entry('Tideline'), body('Tide tables.'), entry('Inkpot'), body('Handwriting to text.'), head('Helping out'), { ...body('Food pantry, since 2024'), bullet: true }])
+  assert.deepEqual(resume.projects.map(p => p.name), ['Tideline', 'Inkpot'])
+  assert.deepEqual(resume.custom, [{ title: 'Helping out', items: ['Food pantry, since 2024'] }])
 })

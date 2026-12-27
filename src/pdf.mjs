@@ -43,7 +43,7 @@ export async function toPdf({ pages, w, h, tree, rtl }, fonts, { title = 'Resume
   }
 
   for (const [name, u] of used) {
-    const f = fonts[name], file = add(await stream(f.cut(u.gids), '')), ps = 'RESUME+' + f.name.replace(/[^A-Za-z0-9-]/g, ''), map = new Uint8Array(u.list.length * 2); u.list.forEach((g, c) => { map[c * 2] = g >> 8; map[c * 2 + 1] = g & 255 })
+    const f = fonts[name], file = add(await stream(f.cut(u.gids), '')), ps = 'RESUME+' + name.replace(/-b$/, '-Bold').replace(/-i$/, '-Italic').replace(/[^A-Za-z0-9-]/g, ''), map = new Uint8Array(u.list.length * 2); u.list.forEach((g, c) => { map[c * 2] = g >> 8; map[c * 2 + 1] = g & 255 })
     const desc = add(`<</Type/FontDescriptor/FontName/${ps}/Flags 4/FontBBox[${f.box.map(v => Math.round(v * 1000)).join(' ')}]/ItalicAngle ${/-i$/.test(name) ? -12 : 0}/Ascent ${Math.round(f.up * 1000)}/Descent ${Math.round(f.down * 1000)}/CapHeight ${Math.round(f.cap * 1000)}/StemV 80/FontFile2 ${file} 0 R>>`)
     const cid = add(`<</Type/Font/Subtype/CIDFontType2/BaseFont/${ps}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor ${desc} 0 R/DW 0/W[0[${u.list.map(g => num(f.width(g) * 1000)).join(' ')}]]/CIDToGIDMap ${add(await stream(map))} 0 R>>`)
     const rows = u.texts.map((t, c) => [c, t]).filter(([, t]) => t), chunks = []; for (let i = 0; i < rows.length; i += 100) chunks.push(rows.slice(i, i + 100))

@@ -2,7 +2,7 @@ import { LATER, load } from './core.mjs'
 
 const APP = 'alithm-resume'
 const VERSION = 1
-const MAX_BYTES = 400_000
+const MAX_BYTES = 4_000_000
 const HISTORY = 200
 const COPIES = 5
 const JOIN_MS = 1200
@@ -42,7 +42,7 @@ function empty(value) {
 function combine(first, rest) {
   const out = []
   for (const item of [...first, ...rest]) {
-    if (empty(item.doc.resume) || out.some(other => equal(other.doc, item.doc))) continue
+    if (empty([item.doc.resume, item.doc.shelf]) || out.some(other => equal(other.doc, item.doc))) continue
     out.push(item)
     if (out.length === COPIES) break
   }
@@ -80,9 +80,9 @@ export function openStore({ storage, key = 'resume', now = Date.now, tab = rando
       const given = own(value.resume, field)
       if (!(given === undefined && LATER.has(field)) && !matches(given, example)) invalid() // missing: from an older version, clean() fills it in
     }
-    const result = clean({ resume: value.resume, look: value.look })
+    const result = clean(value)
     if (!record(result) || !record(own(result, 'resume')) || !Object.hasOwn(result, 'look')) invalid()
-    return copy({ resume: result.resume, look: result.look })
+    return copy(result)
   }
 
   function readRecord(text) {
@@ -124,7 +124,7 @@ export function openStore({ storage, key = 'resume', now = Date.now, tab = rando
   }
 
   function keep(previous, why, savedAt) {
-    if (empty(previous.resume) || equal(previous, doc)) return
+    if (empty([previous.resume, previous.shelf]) || equal(previous, doc)) return
     pending = combine([{ savedAt, why, doc: previous }], pending)
   }
 
@@ -287,14 +287,14 @@ export function openStore({ storage, key = 'resume', now = Date.now, tab = rando
     notify('other-tab')
   }
 
-  function backup() {
-    return JSON.stringify({ app: APP, version: VERSION, savedAt: now(), doc })
+  function backup(value = doc) {
+    return JSON.stringify({ app: APP, version: VERSION, savedAt: now(), doc: value })
   }
 
   function openBackup(text) {
     if (typeof text !== 'string') invalid()
     if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) {
-      throw new Error('The backup file must be 400 KB or smaller')
+      throw new Error('The backup file must be 4,000 KB or smaller')
     }
     let file
     try { file = parse(text) } catch { invalid() }

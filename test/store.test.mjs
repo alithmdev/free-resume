@@ -514,15 +514,15 @@ test('refused backups leave the document, history, storage and subscribers untou
   assert.deepEqual(reasons, [])
 })
 
-test('the backup limit counts UTF-8 bytes and accepts exactly 400 KB', () => {
+test('the backup limit counts UTF-8 bytes and accepts exactly 4,000 KB', () => {
   const store = open(new Storage())
   store.change(named('Zimi'))
   const text = file(named('Veko'))
-  const padded = text + ' '.repeat(400_000 - bytes(text))
-  assert.throws(() => store.openBackup(padded + ' '), /400 KB/)
-  const wide = file(named('界'.repeat(140_000)))
-  assert.ok(wide.length < 400_000)
-  assert.throws(() => store.openBackup(wide), /400 KB/)
+  const padded = text + ' '.repeat(4_000_000 - bytes(text))
+  assert.throws(() => store.openBackup(padded + ' '), /4,000 KB/)
+  const wide = file(named('界'.repeat(1400000)))
+  assert.ok(wide.length < 4_000_000)
+  assert.throws(() => store.openBackup(wide), /4,000 KB/)
   assert.deepEqual(store.doc, named('Zimi'))
   store.openBackup(padded)
   assert.deepEqual(store.doc, named('Veko'))
