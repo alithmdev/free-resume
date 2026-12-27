@@ -19,6 +19,7 @@
     "check:old": "node checks/old-resumes.mjs && node checks/test-old.mjs",
     "check": "node checks/all.mjs",
     "check:take": "node checks/test-take.mjs",
+    "check:board": "node checks/test-board.mjs",
     "check:letter": "node checks/test-letter.mjs",
     "check:sizes": "node checks/test-sizes.mjs"
   },

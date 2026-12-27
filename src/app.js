@@ -1,5 +1,6 @@
 import { blank, clean } from './core.mjs'
-import { cleanShelf, versions, openVersion, newVersion, dropVersion, MOST } from './shelf.mjs'
+import { cleanShelf, versions, openVersion, newVersion, dropVersion, jobs, moveJob, setDay, changedSince, MOST } from './shelf.mjs'
+import * as Board from './board.mjs'
 import { blankLetter, cleanLetter, letterPage, draftLetter, written } from './letter.mjs'
 import { openStore } from './store.mjs'
 import W from 'words'
@@ -39,9 +40,9 @@ const filled = o => Object.values(o).some(v => Array.isArray(v) ? v.some(x => x.
 // While there is no job or school yet, pale bars show what goes where. They are not in the download.
 const G = W.ghost
 const contacts = ['email', 'phone', 'location']
-function lay(d, ghosts = true) {
-  const r = structuredClone(d.resume), look = { ...d.look, color: d.look.colors[d.look.design], names: W.heads }, pale = ghosts && (onLetter() ? !written(d.letter) : !r.work.some(filled) && !r.education.some(filled)), made = new Set
-  if (onLetter()) { look.letter = letterPage(d.letter, W.letter, r.name); if (pale) { look.letter.body = W.letter.ghost; made.add('letter.body') } }
+function lay(d, ghosts = true, letter = onLetter()) {
+  const r = structuredClone(d.resume), look = { ...d.look, color: d.look.colors[d.look.design], names: W.heads }, pale = ghosts && (letter ? !written(d.letter) : !r.work.some(filled) && !r.education.some(filled)), made = new Set
+  if (letter) { look.letter = letterPage(d.letter, W.letter, r.name); if (pale) { look.letter.body = W.letter.ghost; made.add('letter.body') } }
   if (pale) {
     if (!r.name.trim()) { r.name = G.name; made.add('name') } if (!r.headline.trim()) { r.headline = G.headline; made.add('headline') }
     for (const k of contacts) if (!r[k].trim()) { r[k] = G[k]; made.add(k) }
@@ -99,7 +100,7 @@ $('#style').addEventListener('click', async e => {
   const { font, color, paper } = e.target.closest('button')?.dataset ?? {}; if (font !== undefined) { try { await Promise.all(first(doc.look.design, font).map(getFont)) } catch { return toast(W.say.letters) } relook(l => l.font = font, '') } else if (color) relook(l => l.colors[l.design] = color, 'color'); else if (paper) relook(l => l.paper = paper, ''); else return; tools(); thumbs()
 })
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#style,.how')) openStyle(false) })
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ways').hidden) { openWays(false); $('#more').focus() } else if (e.key === 'Escape' && !$('#style').hidden) { openStyle(false); $('.how').focus() } })
+addEventListener('keydown', e => { if (e.key === 'Escape' && onBoard() && !$('#ask').open) leave(); else if (e.key === 'Escape' && !$('#ways').hidden) { openWays(false); $('#more').focus() } else if (e.key === 'Escape' && !$('#style').hidden) { openStyle(false); $('.how').focus() } })
 
 /* The writing side */
 const holder = d => f => f.startsWith('letter.') ? [d, f] : [d.resume, f]
@@ -136,7 +137,7 @@ function status() { $('#saved').innerHTML = store.state === 'saved' ? filled(doc
 function put(next, label) { doc = next; store.change(doc, label) }
 function edit(f, v) { const next = structuredClone(doc), [o, p] = holder(next)(f), k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], o)[last] = v; put(next, f) }
 store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { const was = doc; doc = store.doc; const same = k => JSON.stringify(was[k]) === JSON.stringify(doc[k]); if (/undo|redo/.test(why) && same('job') && same('resume') !== same('letter')) sheet_(same('resume') ? 'letter' : 'resume')
-   form(); tools(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast(W.say.otherTab) })
+   form(); tools(); board(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast(W.say.otherTab) })
 
 /* A version per job: its own copy, and which words of the ad it doesn't have */
 let adding = false, draft = '', wordsTimer = 0, wordsRun = 0
@@ -145,9 +146,9 @@ function sheet_(kind) { sheetOf = kind; at = ''; try { sessionStorage.sheet = ki
 function turn(next) { for (const k in open) delete open[k]; adding = false; put(next, ''); form(); tools(); thumbs(); $('#write').scrollTop = 0 }
 function vers() {
   const V = versions(doc), f = document.activeElement?.closest?.('#vers') && document.activeElement.dataset.j
-  $('#vers').innerHTML = `<div class="which" role="group" aria-label="${W.letter.which}">${Object.entries(W.letter.kinds).map(([k, t]) => `<button type="button" data-sheet="${k}" aria-pressed="${k === sheetOf}">${t}</button>`).join('')}</div><div class="tabs" role="group" aria-label="${J.all}">${V.length > 1 ? V.map(v => `<button type="button" data-version="${v.n}" aria-pressed="${v.open}">${esc(named(v))}</button>`).join('') : ''}${adding ? '' : `<button type="button" class="add" data-do="forJob">${V.length > 1 ? J.another : J.first}</button>`}</div>`
+  $('#vers').innerHTML = `<div class="which" role="group" aria-label="${W.letter.which}">${Object.entries(W.letter.kinds).map(([k, t]) => `<button type="button" data-sheet="${k}" aria-pressed="${k === sheetOf}">${t}</button>`).join('')}</div><div class="tabs" role="group" aria-label="${J.all}">${V.length > 1 ? V.map(v => `<button type="button" data-version="${v.n}" aria-pressed="${v.open}">${esc(named(v))}</button>`).join('') : ''}${adding ? '' : `<button type="button" class="add" data-do="forJob">${V.length > 1 ? J.another : J.first}</button>`}</div>${V.length > 1 ? `<button type="button" class="bare all" data-do="board">${W.board.open(V.length - 1)}</button>` : ''}`
     + (adding ? `<div class="card"><h2>${J.h}</h2><p>${J.say}</p><label class="well all"><span>${J.paste}</span><textarea dir="auto" data-draft rows="7">${esc(draft)}</textarea></label><div class="adds"><button type="button" data-do="makeVersion">${J.make}</button><button type="button" class="add" data-do="noJob">${W.say.notNow}</button></div></div>`
-      : doc.job ? `<div class="card"><div class="f">${jobWell('title', J.title)}${jobWell('company', J.company)}</div>${onLetter() ? '' : '<div id="words" aria-live="polite"></div>'}<details><summary><strong>${J.ad}</strong></summary>${jobWell('ad', J.paste, 7)}</details><button type="button" class="bare" data-do="dropVersion">${J.drop}</button></div>` : '')
+      : doc.job ? `<div class="card"><div class="f">${jobWell('title', J.title)}${jobWell('company', J.company)}</div>${Board.stand(doc.job, W)}${Board.kept(doc, W, changedSince(doc))}${onLetter() ? '' : '<div id="words" aria-live="polite"></div>'}<details><summary><strong>${J.ad}</strong></summary>${jobWell('ad', J.paste, 7)}</details><details><summary><strong>${W.board.notes}</strong></summary>${jobWell('note', W.board.note, 3)}${jobWell('link', W.board.link)}</details><button type="button" class="bare" data-do="dropVersion">${J.drop}</button></div>` : '')
   $('#vers [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (f) $(`#vers [data-j=${f}]`)?.focus({ preventScroll: true }); words()
 }
 async function words() {
@@ -155,13 +156,36 @@ async function words() {
   box.innerHTML = !r.enough ? `<p>${J.little}</p>` : (r.missing.length ? `<h3>${J.missing}</h3><p>${J.tap}</p><div class="chips">${r.missing.map(x => `<button type="button" data-word="${esc(x.word)}">${esc(x.word)}${x.near ? `<small>${esc(J.near(x.near))}</small>` : ''}</button>`).join('')}</div>` : `<h3>${J.none}</h3>`) + (r.has.length ? `<p class="got"><b>${J.has}</b> ${esc(r.has.map(x => x.word).join(', '))}</p>` : '')
 }
 const soon = () => { clearTimeout(wordsTimer); if (doc.job) wordsTimer = setTimeout(words, 350) }
-$('#vers').addEventListener('input', e => { const t = e.target; if ('draft' in t.dataset) return void (draft = t.value); const f = t.dataset.j; if (!f) return; const next = structuredClone(doc); next.job[f] = t.value; put(next, 'job.' + f); if (f === 'ad') soon(); else $('#vers [aria-pressed=true]').textContent = named(versions(doc).find(v => v.open)) })
+$('#vers').addEventListener('input', e => { const t = e.target; if ('draft' in t.dataset) return void (draft = t.value); const f = t.dataset.j; if (!f) return; if (!Object.hasOwn(doc.job ?? {}, f)) return; const next = structuredClone(doc); next.job[f] = t.value; put(next, 'job.' + f); if (f === 'ad') soon(); else $('#vers [aria-pressed=true]').textContent = named(versions(doc).find(v => v.open)) })
 $('#vers').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const { version, word, sheet: kind } = b.dataset
   if (kind && kind !== sheetOf) { sheet_(kind); form(); show(); thumbs(); $(`#vers [data-sheet=${kind}]`).focus({ preventScroll: true }) }
   if (version) { if (+version !== (doc.job?.n ?? 0) || adding) turn(openVersion(doc, +version)); $(`#vers [data-version="${version}"]`)?.focus({ preventScroll: true }) }
   if (word) { const next = structuredClone(doc); next.resume.skills = [...next.resume.skills.map(s => s.trim()).filter(Boolean), word]; put(next, ''); form(); toast(J.added(word), W.say.undo, () => store.undo()) }
 })
+
+/* The board: all jobs side by side */
+const onBoard = () => root.classList.contains('jobs'), BD = $('#board')
+function board() {
+  if (!onBoard()) return; const L = jobs(doc), f = BD.contains(document.activeElement) && document.activeElement, back = f && ['state', 'day', 'go', 'kept', 'do'].filter(k => k in f.dataset).map(k => `[data-${k}="${f.dataset[k]}"]`)[0], top = BD.scrollTop
+  BD.innerHTML = Board.html(L, W, Board.today(), j => named(j), changedSince); BD.scrollTop = top; if (back) (BD.querySelector(back) ?? BD.querySelector('h1')).focus({ preventScroll: true })
+  for (const x of L) { const box = BD.querySelector(`[data-job="${x.job.n}"] .thumb`), d = x.look.design, fs = Object.values(facesOf(DESIGNS[d], x.look.font)).map(f => f[0]), draw = () => { if (box.isConnected) box.innerHTML = svg(lay(x, true, false), 0, { plain: true }) }; fs.every(n => fonts[n]) ? draw() : Promise.all(fs.map(getFont)).then(draw, () => {}) }
+}
+function showBoard(on) { if (on === onBoard()) return; root.classList.toggle('jobs', on); BD.hidden = !on; $('#edit').inert = on; if (on) { openWays(false); openStyle(false); board(); BD.classList.add('in'); setTimeout(() => BD.classList.remove('in'), 900); BD.scrollTop = 0; BD.querySelector('h1').focus({ preventScroll: true }) } else { BD.innerHTML = ''; vers(); $('#vers .all')?.focus({ preventScroll: true }) } }
+// The back button of the browser closes the board, and a reload stays on it.
+addEventListener('popstate', e => showBoard(!!e.state?.jobs && jobs(doc).length > 0))
+const leave = () => { showBoard(false); if (history.state?.jobs) history.back() }
+const go = (n, state) => { const was = jobs(doc).find(x => x.job.n === n); if (!was || was.job.state === state) return; put(moveJob(doc, n, state, Board.today()), ''); onBoard() ? board() : vers(); toast(W.board.moved(named(was.job), W.board.states[state], state !== 'saved' && !was.job.sent), W.say.undo, () => store.undo()) }
+document.addEventListener('change', e => { const { state, day } = e.target.dataset; if (state) go(+state, e.target.value); else if (day) { put(setDay(doc, +day, e.target.value), 'day' + day); const s = e.target.closest('.job')?.querySelector('small'), x = s && jobs(doc).find(x => x.job.n === +day); if (x) { s.textContent = Board.line(x.job, W, Board.today()); s.classList.toggle('wait', Board.quiet(x.job, Board.today())) } } })
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-kept],[data-go]'); if (!b) return; if (b.dataset.go) { const n = +b.dataset.go; leave(); if (n !== doc.job?.n) turn(openVersion(doc, n)); return void $(`#vers [data-version="${n}"]`)?.focus({ preventScroll: true }) }
+  const x = jobs(doc).find(x => x.job.n === +b.dataset.kept), letter = 'letter' in b.dataset, d = { ...x.job.sent, job: x.job }; try { const { bytes } = await pdfBytes(d, letter), name = called((letter ? W.file.letter : W.file).pdf, d); if (await hand(bytes, 'application/pdf', name)) toast(W.board.gave(name)) } catch (e) { console.error(e); toast(W.say.pdfFail) }
+})
+let held = 0; const col = e => held ? e.target.closest?.('.col') : null, mark = c => { for (const x of BD.querySelectorAll('.col')) x.classList.toggle('over', x === c) }
+BD.addEventListener('dragstart', e => { const j = e.target.closest?.('.job'); if (!j) return; held = +j.dataset.job; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', j.querySelector('strong').textContent); requestAnimationFrame(() => j.classList.add('held')) })
+BD.addEventListener('dragover', e => { const c = col(e); mark(c); if (c) { e.preventDefault(); e.dataTransfer.dropEffect = 'move' } })
+BD.addEventListener('drop', e => { const c = col(e); if (!c) return; e.preventDefault(); const was = jobs(doc).find(x => x.job.n === held)?.job.state, k = c.dataset.col; held = 0; mark(); go(+BD.querySelector('.held')?.dataset.job, k === 'answer' ? was === 'no' ? 'no' : 'yes' : k) })
+BD.addEventListener('dragend', () => { held = 0; mark(); BD.querySelector('.held')?.classList.remove('held') })
 
 const F = $('#form')
 F.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f) return; grow(t); edit(f, 'lines' in t.dataset ? t.value.split('\n') : 'commas' in t.dataset ? t.value.replace(/\n+/g, ', ').split(',') : t.value); const d = t.closest('details'); if (d) d.querySelector('summary').innerHTML = cap(d.dataset.k, +d.dataset.i); soon() })
@@ -222,10 +246,10 @@ $('#tools').addEventListener('click', e => {
   const go = async () => { try { await Promise.all(first(design).map(getFont)) } finally { if (wanted !== design) return; wanted = '' } if (design !== doc.look.design) relook(l => l.design = design, ''); tools(); show(); thumbs() }; peel(go).catch(() => toast(W.say.design))
 })
 const giving = (bytes, type, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
-const called = end => { const n = doc.resume.name.normalize('NFC').trim().replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim().replace(/\s+/g, '-').slice(0, 60); const at = (doc.job?.company ?? '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/ /g, '-').slice(0, 40); return (n ? n + '-' : '') + (at ? at + '-' : '') + end }
+const called = (end, d = doc) => { const n = d.resume.name.normalize('NFC').trim().replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim().replace(/\s+/g, '-').slice(0, 60); const at = (d.job?.company ?? '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/ /g, '-').slice(0, 40); return (n ? n + '-' : '') + (at ? at + '-' : '') + end }
 // Instagram, TikTok and the like open links in a browser of their own that can't save files.
 const app = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV/.test(navigator.userAgent) ? 'Facebook' : /TikTok|musical_ly|Bytedance/i.test(navigator.userAgent) ? 'TikTok' : ''
-async function pdfBytes() { let p; for (let i = 0; i < 4; i++) { await Promise.all(first(doc.look.design).map(getFont)); p = lay(doc, false); if (!p.want.length) break; await Promise.allSettled(p.want.map(getFont)) } const n = doc.resume.name.trim(); return { lost: p.lost, bytes: await toPdf(p, fonts, { title: onLetter() ? W.file.letterTitle(n) : W.file.title(n), author: n, lang: W.lang }) } }
+async function pdfBytes(d = doc, letter = onLetter()) { let p; for (let i = 0; i < 4; i++) { await Promise.all(first(d.look.design, d.look.font).map(getFont)); p = lay(d, false, letter); if (!p.want.length) break; await Promise.allSettled(p.want.map(getFont)) } const n = d.resume.name.trim(); return { lost: p.lost, bytes: await toPdf(p, fonts, { title: letter ? W.file.letterTitle(n) : W.file.title(n), author: n, lang: W.lang }) } }
 const zip = async (b, way) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(way)).arrayBuffer()), b64 = b => btoa(Array.from(b, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const nothing = () => onLetter() ? !written(doc.letter) && (toast(W.letter.nothing), true) : !filled({ ...doc.resume, work: [], education: [], projects: [], custom: [] }) && !doc.resume.work.some(filled) && (toast(W.say.nothing), true)
 function openWays(on) { const b = $('#ways'); if (b.hidden === !on) return; b.innerHTML = W.ways.map(([k, h, p]) => `<button type="button" data-do="${k}"><b>${h}</b><span>${p}</span></button>`).join(''); b.hidden = !on; $('#more').setAttribute('aria-expanded', on) }
@@ -242,7 +266,7 @@ const DO = {
     openWays(false); if (nothing()) return; b = $('#get')
     b.disabled = true; try {
       const { bytes, lost } = await pdfBytes(), name = called(ends('pdf'))
-      if (await hand(bytes, 'application/pdf', name)) toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')))
+      if (await hand(bytes, 'application/pdf', name)) toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')), ...doc.job?.state === 'saved' ? [W.board.sentIt, () => go(doc.job.n, 'sent')] : [])
     } catch (e) { console.error(e); toast(W.say.pdfFail, W.say.again, () => DO.pdf(b)) } finally { b.disabled = false }
   },
   draftLetter() { const next = structuredClone(doc); next.letter.body = draftLetter(doc.resume, doc.job, W.letter); put(next, ''); form(); toast(W.letter.drafted, W.say.undo, () => store.undo()) },
@@ -251,6 +275,7 @@ const DO = {
     if (!draft.trim()) return $('#vers textarea').focus(); b.disabled = true; let title = ''; try { title = (await part('match')).compare(draft, doc.resume).title } catch { /* the name can be typed */ }
     if (doc.shelf.length >= MOST) return toast(W.jobs.full); adding = false; turn(newVersion(doc, { title, ad: draft.trim() })); draft = ''
   },
+  board() { history.pushState({ jobs: 1 }, ''); showBoard(true) }, boardClose: () => leave(), boardAdd() { leave(); view('write'); DO.forJob() },
   dropVersion() { turn(dropVersion(doc)); toast(W.jobs.gone, W.say.undo, () => store.undo()) },
   undo() { store.undo() }, redo() { store.redo() },
   backup() { giving(store.backup(), 'application/json', called(W.file.backup)) },
@@ -261,7 +286,7 @@ const DO = {
   clear() { ask(...W.say.clear, () => { for (const k in open) delete open[k]; store.replace(onLetter() ? { ...doc, letter: blankLetter() } : { ...doc, resume: blank() }, 'start over'); toast(W.say.empty, W.say.undo, () => store.undo()) }) },
 }
 async function carry() { const t = store.backup({ ...doc, job: null, shelf: [] }); try { history.replaceState(null, '', '#r=' + b64(await zip(t, new CompressionStream('deflate-raw')))) } catch { /* then without */ } ask(...W.say.inApp(app), W.say.ok, () => {}) }
-function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><form method="dialog" class="adds"><button value="yes">${esc(yes)}</button>${yes === W.say.ok ? '' : '<button class="add" value="no">${W.say.notNow}</button>'}</form>`; d.returnValue = ''; d.onclose = () => d.returnValue === 'yes' && f(); d.showModal() }
+function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><form method="dialog" class="adds"><button value="yes">${esc(yes)}</button>${yes === W.say.ok ? '' : `<button class="add" value="no">${W.say.notNow}</button>`}</form>`; d.returnValue = ''; d.onclose = () => d.returnValue === 'yes' && f(); d.showModal() }
 let toastTimer; function toast(text, act, f) { const t = $('#toast'); t.innerHTML = `<span>${esc(text)}</span>${act ? `<button type="button">${esc(act)}</button>` : ''}`; if (act) t.lastChild.onclick = () => { t.classList.remove('on'); f() }; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), act ? 9000 : 5500) }
 document.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-view]'); if (!b) return; if (b.dataset.view) { view(b.dataset.view); if (b.dataset.view === 'page') document.activeElement?.blur() } else DO[b.dataset.do](b) })
 addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? W.say.saved : W.say.unsaved) } })
@@ -294,6 +319,6 @@ const typing = () => root.classList.toggle('typing', small.matches && !!document
 async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { const t = new TextDecoder().decode(await zip(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))); if (JSON.stringify(cleanDoc(JSON.parse(t).doc)) !== JSON.stringify(doc)) { const { job, shelf } = doc; store.openBackup(t); if (shelf.length) turn({ ...store.doc, job, shelf }) } toast(W.say.came) } catch { toast(W.say.cameBroken); if (!doc.resume.name) root.classList.replace('has', 'new') } }
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
-leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive()
+leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true)
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
 window.app = { store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

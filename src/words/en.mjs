@@ -33,6 +33,15 @@ export default {
     little: 'There is too little text in this ad to compare.', offline: 'The part that compares did not load. Check your connection.', full: 'That is the most versions there can be. Remove an old one first.',
     gone: 'Version removed. This is your main resume.', added: w => `${w} is in your skills now.`,
   },
+  board: {
+    h: 'Your jobs', open: n => n > 1 ? `See all ${n} jobs side by side` : 'See your jobs side by side', add: 'Add a job', back: 'Back to writing', where: 'Where it stands',
+    cols: { saved: 'Saved', sent: 'Sent', talk: 'Interview', answer: 'Answer' }, states: { saved: 'Saved', sent: 'Sent', talk: 'Interview', yes: 'A yes', no: 'A no' }, day: { sent: 'Sent on', talk: 'Interview on', answer: 'Answer on' },
+    hints: { saved: 'Paste an ad and the job lands here with a resume of its own.', sent: 'Sent one? Move it here. A copy of what you sent is kept.', talk: 'Set the day and you see how many are left.', answer: 'A yes or a no. Both are good to know.' },
+    not: 'Not sent yet', set: 'Which day is it?', in: n => n === 1 ? 'tomorrow' : `in ${n} days`, ago: n => n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`,
+    line: { sent: (d, when, n) => n >= 14 ? `Sent ${d}. ${n} days without an answer` : `Sent ${d}, ${when}`, talk: (d, when, n) => n > 0 ? `Interview was ${d}, ${when}` : `Interview ${d}, ${when}`, answer: (d, when, n, state) => `${state === 'yes' ? 'Yes' : 'No'} on ${d}` },
+    notes: 'Notes and link', note: 'Notes, only for you', link: 'Link to the ad', kept: 'What you sent', keptLetter: 'and the letter', changed: 'You changed it since.', gave: name => `${name}, as it was when you sent it. It's in your downloads.`,
+    sentIt: 'I sent it', moved: (job, state, kept) => `${job}: ${state}.${kept ? ' A copy of what you sent is kept.' : ''}`,
+  },
   letter: {
     kinds: { resume: 'Resume', letter: 'Cover letter' }, which: 'What you write', h: 'Cover letter',
     today: d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), hello: 'Dear hiring manager,', bye: 'Sincerely,',

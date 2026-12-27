@@ -15,10 +15,13 @@ Type your name and the page is there. Write on one side, see the finished page o
 - Word file with real styles, for sites that ask for one, and plain text to copy into forms
 - A cover letter with the same head and design as your resume. It can start from your resume, in your own words. PDF, Word and text
 - A version for every job, with its own letter: paste the ad, see which of its words your resume doesn't have, change the copy, and the main one stays as it is
+- A board for your applications: saved, sent, interview, answer. It counts the days and keeps a copy of exactly what you sent
 - Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Laptop and phone, down to a 320 pixel screen
 - Accents, Greek and Cyrillic
+
+<img src="docs/board.jpg" width="720" alt="The board with six made-up jobs, each with its own small page">
 
 <img src="docs/letter.jpg" width="720" alt="A cover letter started from the resume, in the same design">
 
@@ -28,7 +31,9 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## What comes next
 
-- [ ] A board for your applications
+- [ ] Works without internet, and on the home screen
+- [ ] A page for every design, and one for cover letters
+- [ ] Spanish, then Portuguese and German
 
 ## What it can't do yet
 
