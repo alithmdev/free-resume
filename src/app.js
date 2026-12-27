@@ -229,7 +229,7 @@ async function start(filled) {
     await run(small.matches ? 800 : 1150, k => { const e = ease(k), up = Math.sin(k * Math.PI); pose({ size: [0, 1].map(i => mix(from.size[i], to.size[i], e)), mid: [mix(from.mid[0], to.mid[0], e), mix(from.mid[1], to.mid[1], e) - up * 30], turn: from.turn.map((v, i) => mix(v, 0, e) + (i === 1 ? up * .25 : 0)), wave: mix(1, 0, e), bend: mix(.55, 0, e) + up * .5, time: from.time + k, lit: 1 - ease(clamp(k * 2 - 1, 0, 1)), alpha: small.matches ? clamp((1 - k) * 8, 0, 1) : 1 }) })
     $('#desk').classList.remove('fly'); await wait(40); canvas.classList.remove('on')
   }
-  if (!small.matches && !filled && !F.contains(document.activeElement)) F.querySelector('[data-f=headline]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go')
+  if (!small.matches && !filled && !F.contains(document.activeElement)) F.querySelector('[data-f=headline]').focus({ preventScroll: true }); await wait(500); root.classList.remove('go'); stay()
 }
 async function peel(change) {
   const el = $('#pages').firstElementChild, on = sheet && !sheet.lost && shown && el && !peel.busy && (!small.matches || root.classList.contains('view-page')); if (!on) return change()
@@ -319,6 +319,8 @@ const typing = () => root.classList.toggle('typing', small.matches && !!document
 async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { const t = new TextDecoder().decode(await zip(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))); if (JSON.stringify(cleanDoc(JSON.parse(t).doc)) !== JSON.stringify(doc)) { const { job, shelf } = doc; store.openBackup(t); if (shelf.length) turn({ ...store.doc, job, shelf }) } toast(W.say.came) } catch { toast(W.say.cameBroken); if (!doc.resume.name) root.classList.replace('has', 'new') } }
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
-leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true)
+// Kept on the device for days without internet, once somebody really writes here. Firefox would ask a question first, so it is left alone there.
+let staying = false; function stay() { if (staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register('sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
+leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true); stay()
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
 window.app = { store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

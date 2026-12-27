@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Opens and works without internet after the first use, and can be put on the home screen. A new version only fetches what changed
 - A board of all your jobs with days, notes and a copy of what was sent. After a download one tap marks the job as sent
 - Cover letters in all six designs, one per job version, as PDF, Word and text
 - Fixed: on a phone, messages sat at the top of the screen as a tall block; "Start over" showed a piece of code on its second button

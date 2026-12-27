@@ -9,3 +9,6 @@ web/match-*.js
 web/index.html
 web/fonts/
 *.vbs
+web/sw.js
+web/app.webmanifest
+web/icon-*.png

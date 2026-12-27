@@ -3,7 +3,7 @@ const s = (n, one, many) => n === 1 ? one : many
 export default {
   lang: 'en', locale: 'en-US',
   page: {
-    title: 'Resume | Alithm', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
+    title: 'Resume | Alithm', app: 'Resume', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
     h1: 'Your resume.<br> Free to the end.', say: 'Type your name and the page is there. No account, no card at the download, and what you write stays on this device.', name: 'Your name', start: 'Start',
     old: 'Open your old resume', oldNote: 'PDF or Word, or a backup file', drop: 'Let go to open it',
     writing: 'Your resume', undo: 'Undo', redo: 'Redo', looks: 'How the page looks', write: 'Write', sheet: 'Page', pdf: 'Download<span> PDF</span>', ways: 'Other ways to take it',
@@ -23,7 +23,7 @@ export default {
     education: { h: 'Education', add: 'Add a school', degree: 'What you studied', school: 'School', bullets: 'Worth adding, one per line' },
     projects: { h: 'Projects', add: 'Add a project', name: 'Project', link: 'Link', description: 'What it is', bullets: 'What came of it, one per line' },
     custom: { h: 'Your own sections', add: 'Add a section of your own', title: 'Heading, like Languages or Volunteering', items: 'One per line' },
-    safe: 'Keep it safe', safeSay: 'Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.', backup: 'Save a backup file', open: 'Open a backup or an old resume', clear: 'Start over',
+    safe: 'Keep it safe', safeSay: 'Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared. Once it has been open here, the app also opens without internet.', backup: 'Save a backup file', open: 'Open a backup or an old resume', clear: 'Start over',
   },
   jobs: {
     all: 'Your versions', main: 'Main resume', nameless: n => `Job ${n}`, first: 'Make a version for a job', another: 'Another job',
