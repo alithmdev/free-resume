@@ -206,12 +206,13 @@ F.addEventListener('click', e => {
   if ('remove' in b.dataset) { L.splice(i, 1); delete open[k]; put(next, ''); form(); toast(W.say.removed, W.say.undo, () => store.undo()) }
 })
 // A line on the page leads to its field.
-$('#pages').addEventListener('click', e => {
-  let f = (e.target.closest('text')?.dataset.f || e.target.closest('g')?.dataset.go || '').replace(/[~!]/g, ''); if (!f) return; let [k, i] = f.split('.'), n = null; const own = f.match(/^(letter\.(?:body|to))\.(\d+)$/); if (own) { f = own[1]; n = +own[2] }
+$('#pages').addEventListener('click', e => { const f = (e.target.closest('text')?.dataset.f || e.target.closest('g')?.dataset.go || '').replace(/[~!]/g, ''); if (f) lead(f) })
+function lead(f) {
+  let [k, i] = f.split('.'), n = null; const own = f.match(/^(letter\.(?:body|to))\.(\d+)$/); if (own) { f = own[1]; n = +own[2] }
   if (LISTS[k] && !doc.resume[k].length) return view('write'), F.querySelector(`[data-add=${k}]`).click()
   if (LISTS[k]) { i = +(i ?? 0); open[k] = i; const m = f.match(/^(.+\.(?:bullets|items))\.(\d+)$/); if (m) { f = m[1]; n = +m[2] } else if (f === k) f = F.querySelector(`details[data-k=${k}] [data-f]`).dataset.f; const d = F.querySelector(`details[data-k=${k}][data-i="${i}"]`); if (d) d.open = true }
   view('write'); const t = F.querySelector(`[data-f="${f}"]`); if (!t) return; t.focus({ preventScroll: true }); if (n !== null) { const L = t.value.split('\n'), a = L.slice(0, n).join('\n').length + (n ? 1 : 0); t.setSelectionRange(a, a + (L[n]?.length ?? 0)) } t.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); light()
-})
+}
 
 /* The sheet in 3D */
 let sheet = null; const canvas = $('#sheet'), pic = document.createElement('canvas')
@@ -300,7 +301,7 @@ const DO = {
   style() { openStyle($('#style').hidden) },
   one() { relook(l => l.one = true, ''); tools() },
   plainLook() { const D = blankDoc().look; relook(l => { l.colors[l.design] = D.colors[l.design]; Object.assign(l, { font: '', size: 100, space: 100, one: false }) }, ''); Promise.all(first(doc.look.design).map(getFont)).then(() => { show(); tools(); thumbs() }, () => {}) },
-  clear() { ask(...W.say.clear, () => { for (const k in open) delete open[k]; store.replace(onLetter() ? { ...doc, letter: blankLetter() } : { ...doc, resume: blank() }, 'start over'); toast(W.say.empty, W.say.undo, () => store.undo()) }) },
+  clear() { ask(...W.say.clear, () => { for (const k in open) delete open[k]; store.replace(onLetter() ? { ...doc, letter: blankLetter() } : { ...doc, resume: blank() }, 'start over'); if (!onLetter()) lookOver(null); toast(W.say.empty, W.say.undo, () => store.undo()) }) },
 }
 async function carry() { const t = store.backup({ ...doc, job: null, shelf: [] }); try { history.replaceState(null, '', '#r=' + b64(await zip(t, new CompressionStream('deflate-raw')))) } catch { /* then without */ } ask(...W.say.inApp(app), W.say.ok, () => {}) }
 function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><form method="dialog" class="adds"><button value="yes">${esc(yes)}</button>${yes === W.say.ok ? '' : `<button class="add" value="no">${W.say.notNow}</button>`}</form>`; d.returnValue = ''; d.onclose = () => d.returnValue === 'yes' && f(); d.showModal() }
@@ -312,11 +313,11 @@ async function openFile(f) {
   if (!f || openFile.busy) return; openFile.busy = true
   try {
     const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(W.old.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
-    if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 4e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
+    if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 4e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); lookOver(null); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
     const slow = setTimeout(() => toast(W.old.reading), 250); let x; try { const { oldResume } = await part('old'); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
     if (x.trouble) return toast(W.old[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast(W.old.none)
-    for (const k in open) delete open[k]; const fly = fresh && startable(); sheet_('resume'); store.replace({ ...doc, resume: x.resume }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await begin(FRONT ?? '', true) }
-    toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); store.undo() })
+    for (const k in open) delete open[k]; const fly = fresh && startable(); sheet_('resume'); store.replace({ ...doc, resume: x.resume }, 'old resume'); leftOver(x.left); lookOver({ came: [x.resume.work.length, x.resume.education.length, x.resume.skills.length], list: x.look, seen: [] }); if (fly) { await wait(calm ? 200 : 700); await begin(FRONT ?? '', true) }
+    toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); lookOver(null); store.undo() })
   } catch (x) { toast(WHY.find(([t]) => t.test(x.message))?.[1] ?? W.old.broken) } finally { openFile.busy = false }
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f) })
@@ -324,6 +325,14 @@ $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.targ
 let over; const files = e => [...e.dataTransfer?.types ?? []].includes('Files')
 addEventListener('dragover', e => { if (!files(e)) return; e.preventDefault(); $('#drop').classList.add('on'); clearTimeout(over); over = setTimeout(() => $('#drop').classList.remove('on'), 160) })
 addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); clearTimeout(over); $('#drop').classList.remove('on'); openFile(e.dataTransfer.files[0]) })
+// After an old resume was opened: what came over, and what to look at. [field, what is wrong, where]
+let look = null; try { look = JSON.parse(sessionStorage.look ?? 'null') } catch { /* off */ }
+function lookOver(L = look) {
+  look = L; try { L ? sessionStorage.look = JSON.stringify(L) : delete sessionStorage.look } catch { /* off */ } const b = $('#check'); b.hidden = !L; if (!L) return b.innerHTML = ''
+  const name = f => { const [k, , x] = f.split('.'), F = W.form; return x ? ({ start: F.from, end: F.to, location: F.place })[x] ?? F[k][x] : F[k] }, value = f => f.split('.').reduce((o, k) => o?.[k], doc.resume)
+  b.innerHTML = `<b>${W.old.came(...L.came)}</b><p>${W.old.look(L.list.length, left.length)}</p><ul>${L.list.map(([f, why, at], i) => `<li><button type="button" data-look="${i}"${L.seen.includes(i) ? ' class="seen"' : ''}><b dir="auto">${esc(name(f))}${at ? ` · ${esc(at)}` : ''}</b><span dir="auto">${W.old[why]}${why === 'guess' ? `: ${esc(value(f) ?? '')}` : ''}</span></button></li>`).join('')}</ul><div class="adds"><button type="button" class="add" data-look="good">${W.old.good}</button></div>`
+}
+$('#check').addEventListener('click', e => { const i = e.target.closest('[data-look]')?.dataset.look; if (i === undefined) return; if (i === 'good') return lookOver(null); look.seen.push(+i); const f = look.list[i][0]; lookOver(); lead(f) })
 // Lines of the old resume that fit nowhere are shown until somebody decides. Nothing disappears quietly.
 let left = []; try { left = JSON.parse(sessionStorage.left ?? '[]') } catch { /* off */ }
 function leftOver(L = left) { left = L; try { sessionStorage.left = JSON.stringify(L) } catch { /* off */ } const b = $('#left'); b.hidden = !L.length; b.innerHTML = L.length ? `<b>${W.old.left(L.length)}</b><ul>${L.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul><div class="adds"><button type="button" data-left="keep">${W.old.keep}</button><button type="button" class="add" data-left="drop">${W.old.drop}</button></div>` : '' }
@@ -341,6 +350,6 @@ async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
 // Kept on the device for days without internet, once somebody really writes here. Firefox would ask a question first, so it is left alone there.
 let staying = false; function stay() { if (desk || staying || !root.classList.contains('has')) return; staying = true; setTimeout(() => { navigator.serviceWorker?.register(TOP + 'sw.js').catch(() => {}); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}) }, 2500) }
-leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true); stay()
+leftOver(); lookOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive(); if (history.state?.jobs && jobs(doc).length) showBoard(true); stay()
 let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => float.on && float.face(), 120) })
 window.app = { wears: () => float.worn, store, lay, pdfBytes, fonts, get doc() { return doc }, get shown() { return shown } }

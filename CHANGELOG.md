@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- After you open an old resume, the app says what came over and names the fields it guessed or didn't find. One tap leads to each
+- Old resumes are read much better: dates in a column of their own, a side column on the right, loose text boxes, spaced-out headings, a name on two lines, list dots that are drawn and not typed, skill ratings
+- A check with five made-up people in five common layouts, 25 files, every field compared
+
 ## 0.2.0, December 28, 2026
 
 - An app to install on Windows, Mac and Linux, built from the same code on GitHub's machines. It works without internet and asks you where to save each file
