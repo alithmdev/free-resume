@@ -42,7 +42,7 @@ function empty(value) {
 function combine(first, rest) {
   const out = []
   for (const item of [...first, ...rest]) {
-    if (empty([item.doc.resume, item.doc.shelf]) || out.some(other => equal(other.doc, item.doc))) continue
+    if (empty([item.doc.resume, item.doc.letter, item.doc.shelf]) || out.some(other => equal(other.doc, item.doc))) continue
     out.push(item)
     if (out.length === COPIES) break
   }
@@ -124,7 +124,7 @@ export function openStore({ storage, key = 'resume', now = Date.now, tab = rando
   }
 
   function keep(previous, why, savedAt) {
-    if (empty([previous.resume, previous.shelf]) || equal(previous, doc)) return
+    if (empty([previous.resume, previous.letter, previous.shelf]) || equal(previous, doc)) return
     pending = combine([{ savedAt, why, doc: previous }], pending)
   }
 

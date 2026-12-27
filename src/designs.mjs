@@ -12,7 +12,13 @@ const rows = ({ r, tidy: t, rtl }) => { const L = contact(r, t).filter(s => s.te
 const when = (r, t) => [...new Set([t(r.start), t(r.end)])].filter(Boolean).join(' – ')
 
 // The parts in reading order. S says how a design sets each kind of line.
-function body({ r, put, tidy: t, names }, S) {
+function body({ r, letter: l, put, tidy: t, names }, S) {
+  if (l) { // a cover letter: the same head, then a letter
+    const T = { ...S.text, size: Math.max(S.text.size + .4, 10.8), lead: 1.5, indent: 0, after: 0 }, line = (text, k, o) => put([{ text, field: 'letter.' + k }], { ...T, ...o }), to = l.to.map((x, i) => [x, i]).filter(([x]) => t(x))
+    line(l.date, 'date', { before: 24, after: 12 }); to.forEach(([x, i], n) => line(x, 'to.' + i, { after: n < to.length - 1 ? 0 : 14, keep: n < to.length - 1 }))
+    put([{ text: l.subject, field: 'letter.subject', ...S.role, size: Math.max(S.role.size ?? S.entry.size ?? 0, T.size) }], { ...S.entry, indent: 0, before: 4, after: 8, tag: 'H2', keep: true }); line(l.hello, 'hello', { after: 8, keep: true })
+    l.body.forEach((x, i) => line(x, 'body.' + i, { after: 8 })); line(l.bye, 'bye', { before: 14, after: 6, keep: true }); put([{ text: l.name, field: 'name' }], { ...T, face: S.entry.face }); return
+  }
   const paragraphs = (text, field) => (text ?? '').split('\n').forEach(x => put([{ text: x, field }], S.text))
   const bullets = (L, path) => { const list = {}; (L ?? []).forEach((x, i) => put([{ text: x, field: `${path}.${i}` }], { ...S.item, tag: 'LI', list })) }
   const entry = (row, path, a, b, keys) => {

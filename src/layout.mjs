@@ -81,7 +81,7 @@ export function setPages(resume, look, designs, fonts) {
       flow.push({ h: H, before: i ? 0 : o.before ?? 0, after: i === L.length - 1 ? o.after ?? 0 : 0, items, rule: !i && o.rule, fill: o.fill, under: i === L.length - 1 && o.under, keep: i < L.length - 1 ? i === 0 || i === L.length - 2 : !!o.keep })
     })
   }
-  const top = D.draw({ r: resume, put, tidy, color, width, w, rtl, names: look.names ?? {}, measure: (text, face, size) => { const l = set.lines([{ text: tidy(text), face, size }], 1e6, 'ltr')[0]; return l ? l.w * Z : 0 }, head: () => flow.splice(0) })
+  const top = D.draw({ r: resume, letter: look.letter, put, tidy, color, width, w, rtl, names: look.names ?? {}, measure: (text, face, size) => { const l = set.lines([{ text: tidy(text), face, size }], 1e6, 'ltr')[0]; return l ? l.w * Z : 0 }, head: () => flow.splice(0) })
 
   const pages = []; let page, y, last, used
   const rect = (x, y, w, h, c) => page.push({ box: true, x, y, w, h, color: c }), start = () => { pages.push(page = []); used = false; y = m.top; last = 0; if (D.page) for (const b of D.page({ w, h, color })) rect(...b) }

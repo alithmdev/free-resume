@@ -14,13 +14,13 @@ const LOOKS = {
   stripe: c => ({ name: { size: 40, color: c }, headline: { size: 14, color: INK }, contact: { size: 9.6, color: SOFT }, head: { size: 14.5, color: INK, before: 18, after: 5, line: { size: 2, color: c, side: 'bottom' } }, role: { size: 11.4 }, place: { color: SOFT }, dates: { bold: true, color: INK }, bullet: { color: c } }),
   compact: c => ({ name: { size: 22, color: INK }, headline: { size: 11, color: INK }, contact: { size: 9.2, color: SOFT }, head: { size: 10.4, color: c, before: 11, after: 5, fill: '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * .11).toString(16).padStart(2, '0')).join('') }, role: { size: 9.8, before: 6 }, place: { color: SOFT }, dates: { color: SOFT } }),
 }
-export function wordLook(look) {
-  const D = DESIGNS[look.design], picked = look.colors[look.design], color = D.colors[picked] ?? readable(picked), font = FONT[look.font] ?? OWN[look.design], Z = look.size / 100, G = look.space / 100, L = LOOKS[look.design](color), snug = Math.min(1.25, Math.max(.7, G))
-  const o = { paper: look.paper, margin: { top: D.margin.top * snug, bottom: D.margin.bottom * snug, side: D.margin.side }, text: { font, size: D.base, lead: D.base * (1 + .4 * G) * Z, color: INK }, ...L }
-  o.role = { size: D.base + .6, before: 8, color: INK, ...o.role }; o.place = { size: D.base, ...o.place }; o.bullet = { indent: 14, before: 1.5, color: INK, ...o.bullet }
+export function wordLook(look, letter) {
+  const D = DESIGNS[look.design], base = letter ? Math.max(D.base + .4, 10.8) : D.base, picked = look.colors[look.design], color = D.colors[picked] ?? readable(picked), font = FONT[look.font] ?? OWN[look.design], Z = look.size / 100, G = look.space / 100, L = LOOKS[look.design](color), snug = Math.min(1.25, Math.max(.7, G))
+  const o = { paper: look.paper, margin: { top: D.margin.top * snug, bottom: D.margin.bottom * snug, side: D.margin.side }, text: { font, size: base, lead: base * (1 + .4 * G) * Z, color: INK }, ...L }
+  o.role = { size: D.base + .6, before: 8, color: INK, ...o.role }; if (letter) o.role.size = Math.max(o.role.size, base); o.place = { size: D.base, ...o.place }; o.bullet = { indent: 14, before: 1.5, color: INK, ...o.bullet }
   for (const k of ['text', 'name', 'headline', 'contact', 'head', 'role', 'place']) o[k].size = Math.round(o[k].size * Z * 2) / 2
   for (const [k, f] of [['head', 'before'], ['head', 'after'], ['role', 'before'], ['bullet', 'before']]) o[k][f] *= G * Z
   return o
 }
-export const word = (doc, names, lang) => toWord(doc.resume, { ...wordLook(doc.look), names, lang })
-export const text = (doc, names, lang) => toText(doc.resume, { names, lang, crlf: /Win/.test(globalThis.navigator?.platform ?? '') })
+export const word = (doc, names, lang) => toWord(doc.resume, { ...wordLook(doc.look, doc.sheet), names, lang, letter: doc.sheet })
+export const text = (doc, names, lang) => toText(doc.resume, { names, lang, letter: doc.sheet, crlf: /Win/.test(globalThis.navigator?.platform ?? '') })

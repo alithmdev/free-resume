@@ -92,6 +92,10 @@ function options(look) {
       indent: number(l.bullet?.indent, 18, 0, width / 20),
       before: number(l.bullet?.before, 2),
     },
+    letter: l.letter && typeof l.letter === 'object' ? {
+      ...Object.fromEntries(['date', 'subject', 'hello', 'bye', 'name'].map(k => [k, string(l.letter[k], '')])),
+      ...Object.fromEntries(['to', 'body'].map(k => [k, (Array.isArray(l.letter[k]) ? l.letter[k] : []).map(x => string(x, '')).filter(Boolean)])),
+    } : null,
     names: {
       summary: string(l.names?.summary, 'Summary'),
       work: string(l.names?.work, 'Work experience'),
@@ -180,6 +184,12 @@ function content(r, o) {
       link(r.email, true), part(r.phone), part(r.location), link(r.website),
     ])),
   ]])
+  if (o.letter) {
+    const l = o.letter, tight = L => L.map((x, i) => paragraph(i < L.length - 1 ? 'Normal' : 'Letter', part(x)))
+    group([[paragraph('LetterDate', part(l.date))], tight(l.to), [paragraph('Heading2', part(l.subject))], [paragraph('Letter', part(l.hello))],
+      ...l.body.map(x => [paragraph('Letter', part(x))]), [paragraph('LetterEnd', part(l.bye)), paragraph('LetterName', part(l.name))]])
+    return groups
+  }
   section(o.names.summary, [lines(r.summary)])
   section(o.names.work, r.work.map(row => dated(row, row.role, row.company)))
   section(o.names.education, r.education.map(row => dated(row, row.degree, row.school)))
@@ -251,6 +261,8 @@ function styles(o) {
     + '<w:pPrDefault><w:pPr><w:widowControl/></w:pPr></w:pPrDefault></w:docDefaults>'
     + paragraph('Normal', 'Normal',
       '<w:widowControl/>' + spacing(0, 3, ` w:line="${twips(o.text.lead)}" w:lineRule="atLeast"`), o.text)
+    + (o.letter ? [['Letter', 0, 9], ['LetterDate', o.band ? 26 : 22, 12], ['LetterEnd', 8, 6], ['LetterName', 0, 0]].map(([id, before, after]) => paragraph(id, id.replace(/(?<=r)(?=[A-Z])/, ' '),
+      (id === 'LetterEnd' ? keep : '<w:widowControl/>') + spacing(before, after, ` w:line="${twips(o.text.lead * 1.06)}" w:lineRule="atLeast"`), id === 'LetterName' ? { ...o.text, bold: true } : o.text)).join('') : '')
     + paragraph('Title', 'Title', front(o.name, 3), o.name)
     + paragraph('Subtitle', 'Subtitle', front(o.headline, 3), o.headline)
     + paragraph('Contact', 'Contact', front(o.contact, 5), o.contact)
@@ -258,7 +270,7 @@ function styles(o) {
       keep + border + shading(h.fill) + spacing(h.before, h.after)
       + '<w:outlineLvl w:val="0"/>', h)
     + paragraph('Heading2', 'heading 2',
-      keep + spacing(o.role.before, 2) + '<w:outlineLvl w:val="1"/>', o.role)
+      keep + spacing(o.role.before, o.letter ? 8 : 2) + '<w:outlineLvl w:val="1"/>', o.role)
     + paragraph('Place', 'Place', spacing(0, 2), o.place)
     + paragraph('ListBullet', 'List Bullet',
       '<w:keepLines/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
@@ -323,12 +335,12 @@ function documentXml(groups, o, relations) {
     + page(front >= 0 && !split ? 0 : m.top, split ? '<w:type w:val="continuous"/>' : '') + '</w:body></w:document>'
 }
 
-function properties(name) {
+function properties(name, kind) {
   const author = escape(name)
   return declaration
     + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"'
     + ' xmlns:dc="http://purl.org/dc/elements/1.1/">'
-    + `<dc:title>${author ? author + ', resume' : 'Resume'}</dc:title>`
+    + `<dc:title>${author ? author + ', ' + kind : kind}</dc:title>`
     + `<dc:creator>${author}</dc:creator></cp:coreProperties>`
 }
 
@@ -364,7 +376,7 @@ export async function toWord(resume, look) {
     ['word/_rels/document.xml.rels', relationships(relations)],
     ['word/styles.xml', styles(o)],
     ['word/numbering.xml', numbering(o)],
-    ['docProps/core.xml', properties(validText(r.name).trim())],
+    ['docProps/core.xml', properties(validText(r.name).trim(), o.letter ? 'cover letter' : 'resume')],
     ['docProps/app.xml', declaration
       + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
       + '<Application>Alithm</Application></Properties>'],

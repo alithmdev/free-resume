@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cover letters in all six designs, one per job version, as PDF, Word and text
+- Fixed: on a phone, messages sat at the top of the screen as a tall block
 - A version per job: paste the ad, get a copy of your own and the words of the ad it doesn't have
 - Ten made-up people from ten jobs write their resume in the app and get every word back from PDF, Word and text
 - Old resumes with headings or dates in the margin are read in the right order, and commas inside a job title or a degree stay there

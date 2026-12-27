@@ -33,6 +33,16 @@ export default {
     little: 'There is too little text in this ad to compare.', offline: 'The part that compares did not load. Check your connection.', full: 'That is the most versions there can be. Remove an old one first.',
     gone: 'Version removed. This is your main resume.', added: w => `${w} is in your skills now.`,
   },
+  letter: {
+    kinds: { resume: 'Resume', letter: 'Cover letter' }, which: 'What you write', h: 'Cover letter',
+    today: d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), hello: 'Dear hiring manager,', bye: 'Sincerely,',
+    body: 'Your letter. Every line break starts a paragraph', to: 'Who it goes to, one line each', subject: 'Subject, or leave it out', greet: 'Greeting', end: 'Goodbye', date: 'Date',
+    draft: 'Start it from my resume', drafted: 'A first draft from your own words. Change it until it sounds like you.', head: 'The top of the page', same: 'The same as on your resume. Change it here and it changes there.',
+    nothing: 'Write the letter first, then there is something to download.', ghost: ['Why this job, in a sentence or two that could only be about this one and not about every other job out there', 'Something you did that shows you can do it, with a number when you have one, told the way you would tell a friend who asks about your work', 'When you can talk, and a thank you'],
+    apply: (title, company) => title ? `I'm applying for the ${title} job${company ? ` at ${company}` : ''}.` : company ? `I'm applying for a job at ${company}.` : `I'm applying for the job you posted.`,
+    job: (role, company, now) => role && company ? (now ? `I work at ${company} as ${role}.` : `My last job was at ${company} as ${role}.`) : now ? `I work ${company ? 'at ' + company : 'now. My job: ' + role}.` : `My last job: ${role || company}.`, did: s => `One line from my resume: ${s}`,
+    school: (degree, school) => `I studied ${[degree, school].filter(Boolean).join(', ')}.`, talk: (email, phone) => `I'd be glad to talk.${email || phone ? ` You can reach me at ${[email, phone].filter(Boolean).join(' or ')}.` : ''} Thank you for reading.`,
+  },
   look: {
     designs: { classic: 'Classic', bold: 'Bold', press: 'Press', margin: 'Margin', stripe: 'Stripe', compact: 'Compact' },
     colors: { ink: 'Black', blue: 'Blue', wine: 'Wine', green: 'Green', red: 'Red', plum: 'Plum', orange: 'Orange', teal: 'Teal' },
@@ -53,7 +63,7 @@ export default {
     inApp: app => [`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.'], came: 'Your resume came along. Download it here.', cameBroken: 'The resume in this link could not be read.',
   },
   ways: [['pdf', 'PDF', 'Looks exactly like this page. Send this one.'], ['word', 'Word', 'For sites that ask for Word, or to edit there.'], ['copy', 'Copy the text', 'For forms that want it pasted in.'], ['text', 'Text file', 'Only words, no design.']],
-  file: { word: 'Resume.docx', text: 'Resume.txt', pdf: 'Resume.pdf', backup: 'resume-backup.json', title: name => name ? `${name}, resume` : 'Resume' },
+  file: { word: 'Resume.docx', text: 'Resume.txt', pdf: 'Resume.pdf', backup: 'resume-backup.json', letter: { pdf: 'Cover-Letter.pdf', word: 'Cover-Letter.docx', text: 'Cover-Letter.txt' }, letterTitle: name => name ? `${name}, cover letter` : 'Cover letter', title: name => name ? `${name}, resume` : 'Resume' },
   old: {
     reading: 'Reading your resume.', none: 'There was no text in this file.', done: 'Your resume is in. Read it over once.', doneLeft: 'Your resume is in. A few lines found no place, they are at the top.', backup: 'Backup opened.', part: 'The part that reads files did not load. Check your connection and try again.',
     left: n => `${s(n, 'This line', `These ${n} lines`)} from your old resume found no place`, keep: 'Keep in a section', drop: 'Leave out', more: 'More', kept: 'They are in a section called More, at the end.', dropped: 'Left out.',
