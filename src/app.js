@@ -272,7 +272,7 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#give')) 
 const TYPE = { word: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', text: 'text/plain;charset=utf-8' }
 // A file: straight to the downloads, or through the share sheet where an app's own browser can't save.
 // In the installed app the window asks where to put it, and desk.save says how it was named. Nothing comes back when the window was closed.
-const desk = window.__TAURI_INTERNALS__ && { save: (bytes, name) => window.__TAURI_INTERNALS__.invoke('save_file', bytes, { headers: { name: encodeURIComponent(name) } }) }
+const desk = window.__TAURI_INTERNALS__ && { save: (bytes, name) => window.__TAURI_INTERNALS__.invoke('save_file', typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes, { headers: { name: encodeURIComponent(name) } }) }
 async function hand(bytes, type, name) { if (desk) return desk.save(bytes, name); if (app) { const file = new File([bytes], name, { type }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return false } catch (e) { if (e.name === 'AbortError') return false } } carry(); return false } giving(bytes, type, name); return true }
 const ends = k => (onLetter() ? W.file.letter : W.file)[k]
 async function save(kind) { openWays(false); if (nothing()) return; const l = { ...doc, look: { ...doc.look, size: shown.size, space: shown.space }, sheet: onLetter() ? letterPage(doc.letter, W.letter, doc.resume.name) : null }; try { const bytes = await (await part('take'))[kind](l, W.heads, W.locale), name = called(ends(kind)); const got = await hand(bytes, TYPE[kind], name); if (got) toast(desk ? W.say.kept(got) : kind === 'word' ? W.say.gotWord(name) : W.say.gotText(name)) } catch (e) { console.error(e); toast(W.say.takeFail, W.say.again, () => save(kind)) } }
@@ -295,7 +295,7 @@ const DO = {
   board() { history.pushState({ jobs: 1 }, ''); showBoard(true) }, boardClose: () => leave(), boardAdd() { leave(); view('write'); DO.forJob() },
   dropVersion() { turn(dropVersion(doc)); toast(W.jobs.gone, W.say.undo, () => store.undo()) },
   undo() { store.undo() }, redo() { store.redo() },
-  async backup() { const name = called(W.file.backup), text = store.backup(); if (!desk) return giving(text, 'application/json', name); try { const got = await desk.save(new TextEncoder().encode(text), name); if (got) toast(W.say.kept(got)) } catch (e) { console.error(e); toast(W.say.takeFail) } },
+  async backup() { const name = called(W.file.backup), text = store.backup(); if (!desk) return giving(text, 'application/json', name); try { const got = await desk.save(text, name); if (got) toast(W.say.kept(got)) } catch (e) { console.error(e); toast(W.say.takeFail) } },
   open() { $('#file').click() },
   style() { openStyle($('#style').hidden) },
   one() { relook(l => l.one = true, ''); tools() },

@@ -7,7 +7,6 @@ use tauri::{
     webview::NewWindowResponse,
     AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
-use tauri_plugin_opener::OpenerExt;
 
 /// The kinds of files the app makes, and nothing else.
 const KINDS: [(&str, &str); 4] = [("pdf", "PDF"), ("docx", "Word"), ("txt", "Text"), ("json", "Backup")];
@@ -72,34 +71,34 @@ fn ours(url: &Url) -> bool {
 }
 
 /// Every other link opens in the browser of the computer.
-fn outside(app: &AppHandle, url: &Url) {
+fn outside(url: &Url) {
     if matches!(url.scheme(), "https" | "http" | "mailto") {
-        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+        let _ = open::that_detached(url.as_str());
     }
 }
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![save_file])
         .setup(|app| {
-            let (a, b) = (app.handle().clone(), app.handle().clone());
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Free Resume")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(360.0, 560.0)
+                .prevent_overflow() // never taller than the screen
+                .center()
                 .background_color(tauri::window::Color(10, 55, 208, 255))
                 .disable_drag_drop_handler() // the page takes dropped files itself
-                .on_navigation(move |url| {
+                .on_navigation(|url| {
                     let ok = ours(url);
                     if !ok {
-                        outside(&a, url);
+                        outside(url);
                     }
                     ok
                 })
-                .on_new_window(move |url, _| {
-                    outside(&b, &url);
+                .on_new_window(|url, _| {
+                    outside(&url);
                     NewWindowResponse::Deny
                 });
             #[cfg(feature = "check")]
