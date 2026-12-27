@@ -9,18 +9,20 @@ Type your name and the page is there. Write on one side, see the finished page o
 ## What works now
 
 - The real page while you type. Click a line on the page and you are in its field.
-- Two designs, four colors each, US Letter and A4, as many pages as you need
+- Six designs, all in one column so the programs companies use can read them. Colors, your own color, five other fonts, letter size and spacing by hand, US Letter and A4
+- "Make it one page" finds the largest letters and spacing that fit. If it can't fit at a size people can read, it tells you how many lines are too many
 - One-click PDF: real letters you can select and search, tagged headings, working links, usually under 50 KB
 - Opens your old resume (PDF, Word or plain text) and fills in the fields, on your device. Lines that fit nowhere are shown to you
 - Saves while you type, undo and redo, two open tabs stay in step, a backup file to move to another device
 - Laptop and phone, down to a 320 pixel screen
 - Accents, Greek and Cyrillic
 
+<img src="docs/designs.jpg" width="720" alt="The six designs with the same made-up resume">
+
 <img src="docs/phone-write.jpg" width="260" alt="The writing side on a phone"> <img src="docs/phone-page.jpg" width="260" alt="The finished page on a phone">
 
 ## What comes next
 
-- [ ] Four more designs, with font, spacing and "make it one page"
 - [ ] A version for each job, with the words from the ad you haven't used
 - [ ] Cover letters in the same design
 - [ ] A board for your applications

@@ -2,8 +2,8 @@
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), family = f => 'r-' + f.replace('/', '-')
 const n = v => +v.toFixed(2), ghost = f => f?.startsWith('~')
 
-export function svg(p, i, { plain = false, at = '' } = {}) {
-  let s = `<svg viewBox="0 0 ${p.w} ${p.h}" role="img" aria-label="Page ${i + 1} of ${p.pages.length}">`, L = p.pages[i]
+export function svg(p, i, { plain = false, at = '', label = '' } = {}) {
+  let s = `<svg viewBox="0 0 ${p.w} ${p.h}" role="img" aria-label="${esc(label)}">`, L = p.pages[i]
   for (const b of L) if (b.box) s += `<rect x="${b.x <= 0 ? -.6 : n(b.x)}" y="${b.y <= 0 ? -.6 : n(b.y)}" width="${b.x <= 0 ? n(b.w + 1.2) : n(b.w)}" height="${b.y <= 0 ? n(b.h + .6) : n(b.h)}" fill="${b.color}"/>`
   for (let k = 0; k < L.length;) {
     if (L[k].box) { k++; continue }

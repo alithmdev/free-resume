@@ -1,0 +1,54 @@
+// Every word of the app in English. A new language is a copy of this file. {curly} names in index.src.html come from `page`.
+const s = (n, one, many) => n === 1 ? one : many
+export default {
+  lang: 'en',
+  page: {
+    title: 'Resume | Alithm', about: 'Write your resume, see the real page while you type, download the PDF. Free to the end, no account.',
+    h1: 'Your resume.<br> Free to the end.', say: 'Type your name and the page is there. No account, no card at the download, and what you write stays on this device.', name: 'Your name', start: 'Start',
+    old: 'Open your old resume', oldNote: 'PDF or Word, or a backup file', drop: 'Let go to open it',
+    writing: 'Your resume', undo: 'Undo', redo: 'Redo', looks: 'How the page looks', write: 'Write', sheet: 'Page', pdf: 'Download PDF',
+  },
+  // Headings printed on the resume itself.
+  heads: { summary: 'Summary', work: 'Work experience', education: 'Education', skills: 'Skills', projects: 'Projects', more: 'More' },
+  // Pale bars on an empty page, only their length shows.
+  ghost: {
+    name: 'Your name', headline: 'What you do', email: 'Email address', phone: 'Phone number', location: 'Where you live', summary: 'Two or three lines about what you do well and what you want to do next, in your own words, short enough to read in a few seconds',
+    skills: ['Something', 'Another thing', 'A language', 'A program', 'One more'], jobs: [['What you did', 'Where you did it'], ['The job before', 'The place']], bullets: ['One thing you did there that somebody noticed or counted', 'Another one, with a number when you have it', 'A third if it says something new'], school: ['What you studied', 'Where'],
+  },
+  form: {
+    you: 'You', name: 'Name', headline: 'What you do, in a few words', email: 'Email', phone: 'Phone', location: 'City', website: 'Website or profile',
+    summary: 'Summary', summaryIn: 'Two or three lines, or leave it out', skills: 'Skills', skillsIn: 'With a comma in between',
+    from: 'From', to: 'To', place: 'Place', fromLike: 'Mar 2023', toLike: 'Present', fresh: 'New', up: 'Move up', down: 'Move down', remove: 'Remove',
+    work: { h: 'Work', add: 'Add a job', role: 'What you did there', company: 'Company', bullets: 'What came of it, one per line' },
+    education: { h: 'Education', add: 'Add a school', degree: 'What you studied', school: 'School', bullets: 'Worth adding, one per line' },
+    projects: { h: 'Projects', add: 'Add a project', name: 'Project', link: 'Link', description: 'What it is', bullets: 'What came of it, one per line' },
+    custom: { h: 'Your own sections', add: 'Add a section of your own', title: 'Heading, like Languages or Volunteering', items: 'One per line' },
+    safe: 'Keep it safe', safeSay: 'Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.', backup: 'Save a backup file', open: 'Open a backup or an old resume', clear: 'Start over',
+  },
+  look: {
+    designs: { classic: 'Classic', bold: 'Bold', press: 'Press', margin: 'Margin', stripe: 'Stripe', compact: 'Compact' },
+    colors: { ink: 'Black', blue: 'Blue', wine: 'Wine', green: 'Green', red: 'Red', plum: 'Plum', orange: 'Orange', teal: 'Teal' },
+    fonts: { '': 'Its own', crisp: 'Crisp', open: 'Open', plain: 'Plain', book: 'Book', novel: 'Novel' },
+    style: 'Style', font: 'Font', color: 'Color', own: 'Pick your own color', size: 'Letters', space: 'Spacing', paper: 'Paper', letter: 'Letter', a4: 'A4', one: 'Keep it on one page', reset: 'Back to how it was made', done: 'Done',
+    pages: n => `${n} pages`, make: 'Make it one page', over: n => `Too much for one page. About ${n} ${s(n, 'line has', 'lines have')} to go.`,
+    small: 'It fits, but the letters are small now. Cutting a few lines would look better.', page: (i, n) => `Page ${i} of ${n}`,
+  },
+  saved: ['Saved', 'on this device'], notSaved: 'Not saved',
+  full: 'This browser has no room left, so your last changes are not saved.', off: 'This browser does not let the app save anything. That happens in private windows.', keepOpen: 'Keep this page open and save a backup file.',
+  say: {
+    undo: 'Undo', again: 'Try again', ok: 'OK', notNow: 'Not now', removed: 'Removed.', otherTab: 'Changed in your other tab, and here too.', saved: 'Already saved. It saves itself while you type.', unsaved: 'This browser does not save. Take a backup file.',
+    letters: 'The letters for this design did not load. Check your connection.', design: 'That design did not load. Check your connection and try again.',
+    lost: (n, L) => `This app can't print ${n > 4 ? 'these letters' : s(n, 'the letter', 'the letters')} yet: ${L}${n > 6 ? ' and more' : ''}. They would be missing in the PDF.`,
+    nothing: 'Write your name first, then there is something to download.', got: (name, kb, lost) => `${name}, ${kb} KB. It's in your downloads.${lost ? ` Left out: ${lost}` : ''}`, pdfFail: 'The PDF could not be made. Your writing is safe.',
+    clear: ['Start over?', 'The page becomes empty. Undo brings this one back.', 'Start over'], empty: 'Empty page.',
+    inApp: app => [`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.'], came: 'Your resume came along. Download it here.', cameBroken: 'The resume in this link could not be read.',
+  },
+  file: { pdf: 'Resume.pdf', backup: 'resume-backup.json', title: name => name ? `${name}, resume` : 'Resume' },
+  old: {
+    reading: 'Reading your resume.', none: 'There was no text in this file.', done: 'Your resume is in. Read it over once.', doneLeft: 'Your resume is in. A few lines found no place, they are at the top.', backup: 'Backup opened.', part: 'The part that reads files did not load. Check your connection and try again.',
+    left: n => `${s(n, 'This line', `These ${n} lines`)} from your old resume found no place`, keep: 'Keep in a section', drop: 'Leave out', more: 'More', kept: 'They are in a section called More, at the end.', dropped: 'Left out.',
+    locked: 'This PDF asks for a password. Save a copy without one, then open that.', picture: 'This PDF is a picture, so there are no letters in it to read. The Word file or the first PDF works.', 'old-word': 'This is an old Word file. Open it in Word, save it as .docx, then open that.',
+    large: 'This file is too large. A resume can have up to 15 MB.', broken: 'This file is damaged and could not be read.', unknown: 'This kind of file does not work here. PDF, Word (.docx) and plain text do.',
+    notOurs: 'This is not a backup from this app.', newer: 'This backup was made by a newer version of this app.',
+  },
+}

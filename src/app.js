@@ -1,7 +1,8 @@
 import { blank, clean } from './core.mjs'
 import { openStore } from './store.mjs'
-import { setPages, PAPER } from './layout.mjs'
-import { DESIGNS } from './designs.mjs'
+import W from 'words'
+import { setPages, fitOne, readable, PAPER } from './layout.mjs'
+import { DESIGNS, FONTS, facesOf } from './designs.mjs'
 import { openFont } from './sfnt.mjs'
 import { toPdf } from './pdf.mjs'
 import { svg, paint, esc, family } from './draw.js'
@@ -12,8 +13,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Mat
 
 /* What is written, kept on this device */
 const here = /^en-(US|CA|PH)|^es-(MX|CO|CL)/.test(navigator.language) ? 'letter' : 'a4'
-const blankDoc = () => ({ resume: blank(), look: { design: 'bold', paper: here, colors: { classic: 'ink', bold: 'blue' } } })
-const cleanDoc = d => { const b = blankDoc().look, l = d.look ?? {}, c = l.colors ?? {}; return { resume: clean(d.resume), look: { design: DESIGNS[l.design] ? l.design : b.design, paper: PAPER[l.paper] ? l.paper : b.paper, colors: Object.fromEntries(Object.keys(DESIGNS).map(k => [k, DESIGNS[k].colors[c[k]] ? c[k] : b.colors[k]])) } } }
+const blankDoc = () => ({ resume: blank(), look: { design: 'bold', paper: here, colors: Object.fromEntries(Object.entries(DESIGNS).map(([k, d]) => [k, Object.keys(d.colors)[0]])), font: '', size: 100, space: 100, one: false } })
+const HEX = /^#[0-9a-f]{6}$/, SIZE = [84, 124], SPACE = [58, 150], whole = (v, [a, b]) => Number.isFinite(v) ? Math.round(clamp(v, a, b)) : 100
+const cleanDoc = d => { const b = blankDoc().look, l = d.look ?? {}, c = l.colors ?? {}; return { resume: clean(d.resume), look: { design: typeof l.design === 'string' && Object.hasOwn(DESIGNS, l.design) ? l.design : b.design, paper: PAPER[l.paper] ? l.paper : b.paper, colors: Object.fromEntries(Object.keys(DESIGNS).map(k => [k, typeof c[k] === 'string' && (Object.hasOwn(DESIGNS[k].colors, c[k]) || HEX.test(c[k])) ? c[k] : b.colors[k]])), font: typeof l.font === 'string' && Object.hasOwn(FONTS, l.font) ? l.font : '', size: whole(l.size, SIZE), space: whole(l.space, SPACE), one: l.one === true } } }
 let storage = null; try { storage = localStorage; storage.getItem(KEY) } catch { storage = { getItem() { throw Error('off') }, setItem() { throw Error('off') }, removeItem() {} } }
 const store = openStore({ storage, key: KEY, clean: cleanDoc, blankDoc })
 let doc = store.doc
@@ -22,21 +24,22 @@ addEventListener('storage', e => store.heard(e))
 /* Fonts: one file each for the screen, the lines and the PDF */
 const fonts = {}, coming = {}
 const getFont = n => coming[n] ??= fetch(`fonts/${n}.ttf`).then(async r => { if (r.status === 404) return void (fonts[n] = null); if (!r.ok) throw Error(n); const b = new Uint8Array(await r.arrayBuffer()), face = new FontFace(family(n), b); await face.load(); document.fonts.add(face); fonts[n] = openFont(b, n) }).catch(() => { delete coming[n]; throw Error('font ' + n) })
-const first = d => [...new Set(Object.values(DESIGNS[d].faces).map(f => f[0]))]
+const first = (d, font = doc.look.font) => [...new Set(Object.values(facesOf(DESIGNS[d], font)).map(f => f[0]))]
 
 /* The pages */
 const filled = o => Object.values(o).some(v => Array.isArray(v) ? v.some(x => x.trim()) : v.trim())
 // While there is no job or school yet, pale bars show what goes where. They are not in the download.
-const G = { headline: 'What you do', summary: 'Two or three lines about what you do well and what you want to do next, in your own words, short enough to read in a few seconds', skills: ['Something', 'Another thing', 'A language', 'A program', 'One more'], job: (a, b) => ({ role: a, company: b, location: '', start: '2020', end: '2024', bullets: ['One thing you did there that somebody noticed or counted', 'Another one, with a number when you have it', 'A third if it says something new'] }), school: { degree: 'What you studied', school: 'Where', location: '', start: '2016', end: '2020', bullets: [] } }
+const G = W.ghost
 const contacts = ['email', 'phone', 'location']
 function lay(d, ghosts = true) {
-  const r = structuredClone(d.resume), look = { ...d.look, color: d.look.colors[d.look.design] }, pale = ghosts && !r.work.some(filled) && !r.education.some(filled), made = new Set
+  const r = structuredClone(d.resume), look = { ...d.look, color: d.look.colors[d.look.design], names: W.heads }, pale = ghosts && !r.work.some(filled) && !r.education.some(filled), made = new Set
   if (pale) {
-    if (!r.name.trim()) { r.name = 'Your name'; made.add('name') } if (!r.headline.trim()) { r.headline = G.headline; made.add('headline') }
-    for (const k of contacts) if (!r[k].trim()) { r[k] = k === 'email' ? 'Email address' : k === 'phone' ? 'Phone number' : 'Where you live'; made.add(k) }
-    if (!r.summary.trim()) { r.summary = G.summary; made.add('summary') } r.work = [G.job('What you did', 'Where you did it'), G.job('The job before', 'The place')]; made.add('work'); r.education = [G.school]; made.add('education'); if (!r.skills.some(s => s.trim())) { r.skills = G.skills; made.add('skills') }
+    if (!r.name.trim()) { r.name = G.name; made.add('name') } if (!r.headline.trim()) { r.headline = G.headline; made.add('headline') }
+    for (const k of contacts) if (!r[k].trim()) { r[k] = G[k]; made.add(k) }
+    if (!r.summary.trim()) { r.summary = G.summary; made.add('summary') } r.work = G.jobs.map(([role, company]) => ({ role, company, location: '', start: '2020', end: '2024', bullets: G.bullets })); made.add('work'); r.education = [{ degree: G.school[0], school: G.school[1], location: '', start: '2016', end: '2020', bullets: [] }]; made.add('education'); if (!r.skills.some(s => s.trim())) { r.skills = G.skills; made.add('skills') }
   }
-  const p = setPages(r, look, DESIGNS, fonts)
+  let over = 0; if (look.one) { const f = fitOne(r, look, DESIGNS, fonts); if (pale) f.over = 0; Object.assign(look, f); over = f.over }
+  const p = Object.assign(setPages(r, look, DESIGNS, fonts), { size: look.size, space: look.space, over })
   if (pale) for (const L of p.pages) for (const t of L) if (t.field && made.has(t.field.split('.')[0])) t.field = '~' + t.field + (t.field === 'name' || p.tree[t.id].tag === 'H2' ? '!' : '')
   if (pale) p.pages.length = 1
   return p
@@ -44,49 +47,81 @@ function lay(d, ghosts = true) {
 let shown = null, at = '', timer = 0
 const ready = d => first(d.look.design).every(n => fonts[n])
 function show() {
-  if (!ready(doc)) return void Promise.all(first(doc.look.design).map(getFont)).then(show, () => toast('The letters for this design did not load. Check your connection.', 'Try again', show))
+  if (!ready(doc)) return void Promise.all(first(doc.look.design).map(getFont)).then(show, () => toast(W.say.letters, W.say.again, show))
   const p = lay(doc); shown = p; if (p.want.length) Promise.allSettled(p.want.map(getFont)).then(r => r.some(x => x.status === 'fulfilled') && show())
   const box = $('#pages'); box.style.setProperty('--ratio', p.w / p.h); while (box.children.length > p.pages.length) box.lastChild.remove(); while (box.children.length < p.pages.length) box.insertAdjacentHTML('beforeend', '<div class="page"></div>')
-  p.pages.forEach((_, i) => { const s = svg(p, i, { at }); if (box.children[i].was !== s) { box.children[i].innerHTML = s; box.children[i].was = s } }); clearTimeout(timer); timer = setTimeout(thumbs, 260); if (!root.classList.contains('has')) float.face()
-  const lost = [...new Set(p.lost)].filter(c => c.trim()); if (lost.length && lost.join('') !== show.lost) { show.lost = lost.join(''); toast(`This app can't print ${lost.length > 4 ? 'these letters' : lost.length > 1 ? 'the letters' : 'the letter'} yet: ${lost.slice(0, 6).join(' ')}${lost.length > 6 ? ' and more' : ''}. They would be missing in the PDF.`) }
+  p.pages.forEach((_, i) => { const s = svg(p, i, { at, label: W.look.page(i + 1, p.pages.length) }); if (box.children[i].was !== s) { box.children[i].innerHTML = s; box.children[i].was = s } }); clearTimeout(timer); timer = setTimeout(thumbs, 260); pageCount(p); if (!root.classList.contains('has')) float.face()
+  const lost = [...new Set(p.lost)].filter(c => c.trim()); if (lost.length && lost.join('') !== show.lost) { show.lost = lost.join(''); toast(W.say.lost(lost.length, lost.slice(0, 6).join(' '))) }
 }
+// More than one page: say so where it shows, with the way out next to it.
+function pageCount(p) { const c = $('#count'), n = p.pages.length, small = p.size < 92; c.hidden = !(n > 1 || p.over); if (!c.hidden) c.innerHTML = p.over ? `<span>${esc(W.look.over(p.over))}</span>` : `<span>${esc(W.look.pages(n))}</span><button type="button" data-do="one">${esc(W.look.make)}</button>`; if (!$('#style').hidden) numbers(p) }
 function thumbs() {
   for (const d of Object.keys(DESIGNS)) { const t = $(`#tools [data-design=${d}] .thumb`); if (!t) continue; if (first(d).every(n => fonts[n])) t.innerHTML = svg(lay({ ...doc, look: { ...doc.look, design: d } }), 0, { plain: true }); else Promise.all(first(d).map(getFont)).then(thumbs, () => {}) }
   if (shown) $('#mini').innerHTML = `<i class="thumb">${svg(shown, 0, { plain: true })}</i>`
 }
+const now = () => { const l = doc.look, c = l.colors[l.design]; return DESIGNS[l.design].colors[c] ?? readable(c) }
 function tools() {
-  const l = doc.look; $('#tools').innerHTML = Object.entries(DESIGNS).map(([k, d]) => `<button type="button" class="look" data-design="${k}" aria-pressed="${k === l.design}"><i class="thumb"></i><b>${d.name}</b></button>`).join('') + '<hr>' + Object.entries(DESIGNS[l.design].colors).map(([k, c]) => `<button type="button" class="dot" data-color="${k}" aria-label="Color ${k}" aria-pressed="${k === l.colors[l.design]}" style="--c:${c}"><i></i></button>`).join('') + '<hr>' + [['letter', 'Letter'], ['a4', 'A4']].map(([k, t]) => `<button type="button" class="paper" data-paper="${k}" aria-pressed="${k === l.paper}">${t}</button>`).join('')
+  const l = doc.look; $('#tools').innerHTML = Object.keys(DESIGNS).map(k => `<button type="button" class="look" data-design="${k}" title="${W.look.designs[k]}" aria-label="${W.look.designs[k]}" aria-pressed="${k === l.design}"><i class="thumb"></i></button>`).join('') + `<hr><button type="button" class="how" data-do="style" aria-expanded="${!$('#style').hidden}" aria-controls="style"><i style="--c:${now()}"></i><b>${W.look.style}</b></button>`
+  if (!$('#style').hidden) panel()
 }
+// Font, color, letters and spacing by hand.
+const slide = (k, [a, b]) => `<label class="slide"><span>${W.look[k]}</span><input type="range" data-slide="${k}" min="${a}" max="${b}" step="1"><output></output></label>`, picks = (h, L) => `<div class="pick" role="group" aria-label="${h}"><span>${h}</span><div>${L}</div></div>`
+function panel() {
+  const l = doc.look, D = DESIGNS[l.design], c = l.colors[l.design], own = !D.colors[c], f = document.activeElement?.closest?.('#style') && document.activeElement, back = f && ['slide', 'font', 'color', 'paper', 'do'].filter(k => k in f.dataset).map(k => `[data-${k}="${f.dataset[k]}"]`)[0]
+  const slid = $('#style .pick>div')?.scrollLeft ?? 0; $('#style').innerHTML = picks(W.look.font, Object.entries(W.look.fonts).map(([k, t]) => `<button type="button" data-font="${k}" aria-pressed="${k === l.font}" style="font-family:${family(FONTS[k]?.bold[0] ?? facesOf(D).bold[0])}">${t}</button>`).join(''))
+    + picks(W.look.color, Object.entries(D.colors).map(([k, v]) => `<button type="button" class="dot" data-color="${k}" aria-label="${W.look.colors[k]}" title="${W.look.colors[k]}" aria-pressed="${k === c}" style="--c:${v}"><i></i></button>`).join('') + `<label class="dot own${own ? ' on' : ''}" title="${W.look.own}" style="--c:${own ? now() : 'transparent'}"><input type="color" data-own aria-label="${W.look.own}" value="${now()}"><i></i></label>`)
+    + slide('size', SIZE) + slide('space', SPACE)
+    + `<label class="one"><input type="checkbox" data-one${l.one ? ' checked' : ''}><i></i><b>${W.look.one}</b></label><p id="fit" hidden></p>`
+    + `<div class="end"><div class="pick" role="group" aria-label="${W.look.paper}"><div>${['letter', 'a4'].map(k => `<button type="button" data-paper="${k}" aria-pressed="${k === l.paper}">${W.look[k]}</button>`).join('')}</div></div><button type="button" class="bare" data-do="plainLook">${W.look.reset}</button></div>`
+  $('#style .pick>div').scrollLeft = slid; if (shown) numbers(shown); if (back) $('#style ' + back)?.focus()
+}
+function numbers(p) {
+  for (const k of ['size', 'space']) { const t = $(`[data-slide=${k}]`); if (!t) return; if (document.activeElement !== t || doc.look.one) t.value = p[k]; t.nextElementSibling.textContent = p[k] + '%'; t.style.setProperty('--at', (t.value - t.min) / (t.max - t.min)) }
+  const f = $('#fit'), text = p.over ? W.look.over(p.over) : doc.look.one && p.size < 92 ? W.look.small : ''; f.hidden = !text; f.textContent = text
+}
+function relook(f, label = 'look') { const next = structuredClone(doc); f(next.look); put(next, label) }
+function openStyle(on) {
+  const b = $('#style'); if (b.hidden === !on) return; b.hidden = !on; $('[data-do=style]').setAttribute('aria-expanded', on); if (!on) return; panel()
+  Promise.allSettled(Object.values(FONTS).map(F => getFont(F.bold[0])))
+}
+$('#style').addEventListener('input', e => { const t = e.target; if (t.dataset.slide) { relook(l => { if (l.one) { l.size = shown.size; l.space = shown.space; l.one = false; $('[data-one]').checked = false } l[t.dataset.slide] = +t.value }, 'slide ' + t.dataset.slide); numbers(shown) } else if ('own' in t.dataset) { relook(l => l.colors[l.design] = t.value.toLowerCase(), 'color'); const d = t.parentElement; d.style.setProperty('--c', now()); d.classList.add('on'); for (const b of document.querySelectorAll('#style [data-color]')) b.setAttribute('aria-pressed', false); $('.how i').style.setProperty('--c', now()) } })
+$('#style').addEventListener('change', e => { if ('one' in e.target.dataset) { relook(l => l.one = e.target.checked, ''); numbers(shown) } else if ('own' in e.target.dataset) { relook(l => l.colors[l.design] = readable(e.target.value.toLowerCase()), 'color'); tools() } })
+$('#style').addEventListener('click', async e => {
+  const { font, color, paper } = e.target.closest('button')?.dataset ?? {}; if (font !== undefined) { try { await Promise.all(first(doc.look.design, font).map(getFont)) } catch { return toast(W.say.letters) } relook(l => l.font = font, '') } else if (color) relook(l => l.colors[l.design] = color, 'color'); else if (paper) relook(l => l.paper = paper, ''); else return; tools(); thumbs()
+})
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#style,.how')) openStyle(false) })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#style').hidden) { openStyle(false); $('.how').focus() } })
 
 /* The writing side */
 const get = f => f.split('.').reduce((o, k) => o?.[k], doc.resume)
 const well = (f, label, o = {}) => `<label class="well${o.all ? ' all' : o.wide ? ' wide' : ''}"><span>${label}</span>${o.rows ? `<textarea dir="auto" data-f="${f}" rows="${o.rows}" spellcheck="true"${o.lines ? ' data-lines' : ''}${o.commas ? ' data-commas' : ''}>${esc(o.lines ? get(f).join('\n') : o.commas ? get(f).join(',') : get(f))}</textarea>` : `<input dir="auto" data-f="${f}" value="${esc(get(f))}"${o.as ?? ''}>`}</label>`
+const T = W.form, dates = p => well(p + '.start', T.from, { as: ` placeholder="${T.fromLike}"` }) + well(p + '.end', T.to, { as: ` placeholder="${T.toLike}"` }) + well(p + '.location', T.place, { all: 1 }), many = (p, k, rows) => well(`${p}.${k}`, T[p.split('.')[0]][k], { rows, lines: 1, all: 1 })
 const LISTS = {
-  work: { h: 'Work', add: 'Add a job', none: { role: '', company: '', location: '', start: '', end: '', bullets: [] }, title: j => [j.role, j.company], form: p => well(p + '.role', 'What you did there', { as: ' autocomplete="off" autocapitalize="words"' }) + well(p + '.company', 'Company') + well(p + '.start', 'From', { as: ' placeholder="Mar 2023"' }) + well(p + '.end', 'To', { as: ' placeholder="Present"' }) + well(p + '.location', 'Place', { all: 1 }) + well(p + '.bullets', 'What came of it, one per line', { rows: 4, lines: 1, all: 1 }) },
-  education: { h: 'Education', add: 'Add a school', none: { degree: '', school: '', location: '', start: '', end: '', bullets: [] }, title: j => [j.degree, j.school], form: p => well(p + '.degree', 'What you studied') + well(p + '.school', 'School') + well(p + '.start', 'From') + well(p + '.end', 'To') + well(p + '.location', 'Place', { all: 1 }) + well(p + '.bullets', 'Worth adding, one per line', { rows: 2, lines: 1, all: 1 }) },
-  projects: { h: 'Projects', add: 'Add a project', none: { name: '', link: '', description: '', bullets: [] }, title: j => [j.name, ''], form: p => well(p + '.name', 'Project') + well(p + '.link', 'Link', { as: ' type="url" inputmode="url"' }) + well(p + '.description', 'What it is', { rows: 2, all: 1 }) + well(p + '.bullets', 'What came of it, one per line', { rows: 2, lines: 1, all: 1 }) },
-  custom: { h: 'Your own section', add: 'Add a section of your own', none: { title: '', items: [] }, title: j => [j.title, ''], form: p => well(p + '.title', 'Heading, like Languages or Volunteering', { all: 1 }) + well(p + '.items', 'One per line', { rows: 3, lines: 1, all: 1 }) },
+  work: { none: { role: '', company: '', location: '', start: '', end: '', bullets: [] }, title: j => [j.role, j.company], form: p => well(p + '.role', T.work.role, { as: ' autocomplete="off" autocapitalize="words"' }) + well(p + '.company', T.work.company) + dates(p) + many(p, 'bullets', 4) },
+  education: { none: { degree: '', school: '', location: '', start: '', end: '', bullets: [] }, title: j => [j.degree, j.school], form: p => well(p + '.degree', T.education.degree) + well(p + '.school', T.education.school) + dates(p) + many(p, 'bullets', 2) },
+  projects: { none: { name: '', link: '', description: '', bullets: [] }, title: j => [j.name, ''], form: p => well(p + '.name', T.projects.name) + well(p + '.link', T.projects.link, { as: ' type="url" inputmode="url"' }) + well(p + '.description', T.projects.description, { rows: 2, all: 1 }) + many(p, 'bullets', 2) },
+  custom: { none: { title: '', items: [] }, title: j => [j.title, ''], form: p => well(p + '.title', T.custom.title, { all: 1 }) + many(p, 'items', 3) },
 }
 const open = {}
-const cap = (k, i) => { const j = doc.resume[k][i], [a, b] = LISTS[k].title(j).map(s => s.trim()); return `<strong>${esc(a || b || 'New')}</strong><small>${esc(a && b ? b : '')}</small>` }
-const listed = k => { const L = doc.resume[k], S = LISTS[k]; return L.map((_, i) => `<details data-k="${k}" data-i="${i}"${open[k] === i ? ' open' : ''}><summary>${cap(k, i)}</summary><div class="f">${S.form(`${k}.${i}`)}</div><div class="row"><button type="button" data-move="-1"${i ? '' : ' disabled'}>Move up</button><button type="button" data-move="1"${i < L.length - 1 ? '' : ' disabled'}>Move down</button><button type="button" class="last" data-remove>Remove</button></div></details>`).join('') }
+const cap = (k, i) => { const j = doc.resume[k][i], [a, b] = LISTS[k].title(j).map(s => s.trim()); return `<strong>${esc(a || b || T.fresh)}</strong><small>${esc(a && b ? b : '')}</small>` }
+const listed = k => { const L = doc.resume[k], S = LISTS[k]; return L.map((_, i) => `<details data-k="${k}" data-i="${i}"${open[k] === i ? ' open' : ''}><summary>${cap(k, i)}</summary><div class="f">${S.form(`${k}.${i}`)}</div><div class="row"><button type="button" data-move="-1"${i ? '' : ' disabled'}>${T.up}</button><button type="button" data-move="1"${i < L.length - 1 ? '' : ' disabled'}>${T.down}</button><button type="button" class="last" data-remove>${T.remove}</button></div></details>`).join('') }
 function form() {
   const f = document.activeElement?.dataset?.f, sel = f && [document.activeElement.selectionStart, document.activeElement.selectionEnd], top = $('#write').scrollTop, more = ['projects', 'custom']
-  $('#form').innerHTML = `<section><h2>You</h2><div class="f">${well('name', 'Name', { all: 1, as: ' autocomplete="name" autocapitalize="words" spellcheck="false"' })}${well('headline', 'What you do, in a few words', { all: 1 })}${well('email', 'Email', { wide: 1, as: ' type="email" autocomplete="email" autocapitalize="off" spellcheck="false"' })}${well('phone', 'Phone', { as: ' type="tel" autocomplete="tel"' })}${well('location', 'City', { as: ' autocomplete="address-level2"' })}${well('website', 'Website or profile', { wide: 1, as: ' inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false"' })}</div></section>
-<section><h2>Summary</h2>${well('summary', 'Two or three lines, or leave it out', { rows: 3 })}</section>
-${['work', 'education'].map(k => `<section><h2>${LISTS[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button></section>`).join('')}
-<section><h2>Skills</h2>${well('skills', 'With a comma in between', { rows: 2, commas: 1 })}</section>
-${more.filter(k => doc.resume[k].length).map(k => `<section><h2>${k === 'custom' ? 'Your own sections' : LISTS[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button></section>`).join('')}
-<section class="tail">${more.some(k => !doc.resume[k].length) ? `<div class="adds" style="margin-bottom:30px">${more.filter(k => !doc.resume[k].length).map(k => `<button type="button" class="add" data-add="${k}">${LISTS[k].add}</button>`).join('')}</div>` : ''}<h2>Keep it safe</h2><p>Your resume is saved in this browser and nowhere else. A backup file brings it to another device, or back if the browser is cleared.</p><div class="adds"><button type="button" class="add" data-do="backup">Save a backup file</button><button type="button" class="add" data-do="open">Open a backup or an old resume</button><button type="button" class="add" data-do="clear">Start over</button></div></section>`
+  $('#form').innerHTML = `<section><h2>${T.you}</h2><div class="f">${well('name', T.name, { all: 1, as: ' autocomplete="name" autocapitalize="words" spellcheck="false"' })}${well('headline', T.headline, { all: 1 })}${well('email', T.email, { wide: 1, as: ' type="email" autocomplete="email" autocapitalize="off" spellcheck="false"' })}${well('phone', T.phone, { as: ' type="tel" autocomplete="tel"' })}${well('location', T.location, { as: ' autocomplete="address-level2"' })}${well('website', T.website, { wide: 1, as: ' inputmode="url" autocapitalize="off" autocomplete="url" spellcheck="false"' })}</div></section>
+<section><h2>${T.summary}</h2>${well('summary', T.summaryIn, { rows: 3 })}</section>
+${['work', 'education'].map(k => `<section><h2>${T[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${T[k].add}</button></section>`).join('')}
+<section><h2>${T.skills}</h2>${well('skills', T.skillsIn, { rows: 2, commas: 1 })}</section>
+${more.filter(k => doc.resume[k].length).map(k => `<section><h2>${T[k].h}</h2>${listed(k)}<button type="button" class="add" data-add="${k}">${T[k].add}</button></section>`).join('')}
+<section class="tail">${more.some(k => !doc.resume[k].length) ? `<div class="adds" style="margin-bottom:30px">${more.filter(k => !doc.resume[k].length).map(k => `<button type="button" class="add" data-add="${k}">${T[k].add}</button>`).join('')}</div>` : ''}<h2>${T.safe}</h2><p>${T.safeSay}</p><div class="adds"><button type="button" class="add" data-do="backup">${T.backup}</button><button type="button" class="add" data-do="open">${T.open}</button><button type="button" class="add" data-do="clear">${T.clear}</button></div></section>`
   for (const t of document.querySelectorAll('#form textarea')) grow(t); $('#write').scrollTop = top
   if (f) { const el = $(`#form [data-f="${f}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(Math.min(sel[0], el.value.length), Math.min(sel[1], el.value.length)) } catch { /* an email field has no caret to set */ } } }
 }
 const grow = CSS.supports('field-sizing', 'content') ? () => {} : t => { t.style.height = 0; t.style.height = t.scrollHeight + 'px' }
-function status() { $('#saved').innerHTML = store.state === 'saved' ? filled(doc.resume.work[0] ?? {}) || doc.resume.name.trim() ? 'Saved<span> on this device</span>' : '' : 'Not saved'; $('[data-do=undo]').disabled = !store.canUndo; $('[data-do=redo]').disabled = !store.canRedo
-  const a = $('#alarm'); a.hidden = store.state === 'saved'; if (!a.hidden) a.innerHTML = `${store.state === 'full' ? 'This browser has no room left, so your last changes are not saved.' : 'This browser does not let the app save anything. That happens in private windows.'} Keep this page open and save a backup file.<br><button type="button" data-do="backup">Save a backup file</button>` }
+function status() { $('#saved').innerHTML = store.state === 'saved' ? filled(doc.resume.work[0] ?? {}) || doc.resume.name.trim() ? `${W.saved[0]}<span> ${W.saved[1]}</span>` : '' : W.notSaved; $('[data-do=undo]').disabled = !store.canUndo; $('[data-do=redo]').disabled = !store.canRedo
+  const a = $('#alarm'); a.hidden = store.state === 'saved'; if (!a.hidden) a.innerHTML = `${store.state === 'full' ? W.full : W.off} ${W.keepOpen}<br><button type="button" data-do="backup">${T.backup}</button>` }
 function put(next, label) { doc = next; store.change(doc, label) }
 function edit(f, v) { const next = structuredClone(doc), k = f.split('.'), last = k.pop(); k.reduce((o, x) => o[x], next.resume)[last] = v; put(next, f) }
-store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { doc = store.doc; form(); tools(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast('Changed in your other tab, and here too.') })
+store.subscribe(why => { if (why === 'state') return status(); if (why !== 'change') { doc = store.doc; form(); tools(); if (!openFile.busy || root.classList.contains('has')) { root.classList.toggle('new', false); root.classList.toggle('has', true) } } status(); show(); if (why === 'other-tab') toast(W.say.otherTab) })
 
 const F = $('#form')
 F.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f) return; grow(t); edit(f, 'lines' in t.dataset ? t.value.split('\n') : 'commas' in t.dataset ? t.value.replace(/\n+/g, ', ').split(',') : t.value); const d = t.closest('details'); if (d) d.querySelector('summary').innerHTML = cap(d.dataset.k, +d.dataset.i) })
@@ -99,7 +134,7 @@ F.addEventListener('click', e => {
   if (b.dataset.add) { const k = b.dataset.add; next.resume[k].push(structuredClone(LISTS[k].none)); open[k] = next.resume[k].length - 1; put(next, ''); form(); const d = F.querySelector(`details[data-k=${k}][data-i="${open[k]}"]`); d.querySelector('input').focus({ preventScroll: true }); d.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }) }
   const d = b.closest('details'); if (!d) return; const k = d.dataset.k, i = +d.dataset.i, L = next.resume[k]
   if (b.dataset.move) { const j = i + +b.dataset.move;[L[i], L[j]] = [L[j], L[i]]; open[k] = j; put(next, ''); form() }
-  if ('remove' in b.dataset) { L.splice(i, 1); delete open[k]; put(next, ''); form(); toast('Removed.', 'Undo', () => store.undo()) }
+  if ('remove' in b.dataset) { L.splice(i, 1); delete open[k]; put(next, ''); form(); toast(W.say.removed, W.say.undo, () => store.undo()) }
 })
 // A line on the page leads to its field.
 $('#pages').addEventListener('click', e => {
@@ -143,47 +178,48 @@ async function peel(change) {
 /* Buttons */
 function view(v) { root.classList.remove('view-write', 'view-page'); root.classList.add('view-' + v); try { sessionStorage.view = v } catch { /* off */ } for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v) }
 $('#tools').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const { design, color, paper } = b.dataset, next = structuredClone(doc), l = next.look; if (design) { if (design === l.design) return; l.design = design } if (color) l.colors[l.design] = color; if (paper) l.paper = paper
-  const go = async () => { if (design) await Promise.all(first(design).map(getFont)); put(next, color ? 'color' : ''); tools(); show(); thumbs() }; (design ? peel(go) : go()).catch?.(() => toast('That design did not load. Check your connection and try again.'))
+  const design = e.target.closest('button')?.dataset.design; if (!design || design === doc.look.design) return
+  const go = async () => { await Promise.all(first(design).map(getFont)); relook(l => l.design = design, ''); tools(); show(); thumbs() }; peel(go).catch(() => toast(W.say.design))
 })
 const giving = (bytes, type, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
 const called = end => { const n = doc.resume.name.normalize('NFC').trim().replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim().replace(/\s+/g, '-').slice(0, 60); return (n ? n + '-' : '') + end }
 // Instagram, TikTok and the like open links in a browser of their own that can't save files.
 const app = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV/.test(navigator.userAgent) ? 'Facebook' : /TikTok|musical_ly|Bytedance/i.test(navigator.userAgent) ? 'TikTok' : ''
-async function pdfBytes() { let p; for (let i = 0; i < 4; i++) { await Promise.all(first(doc.look.design).map(getFont)); p = lay(doc, false); if (!p.want.length) break; await Promise.allSettled(p.want.map(getFont)) } const n = doc.resume.name.trim(); return { lost: p.lost, bytes: await toPdf(p, fonts, { title: n ? `${n}, resume` : 'Resume', author: n, lang: p.rtl ? 'ar' : 'en' }) } }
+async function pdfBytes() { let p; for (let i = 0; i < 4; i++) { await Promise.all(first(doc.look.design).map(getFont)); p = lay(doc, false); if (!p.want.length) break; await Promise.allSettled(p.want.map(getFont)) } const n = doc.resume.name.trim(); return { lost: p.lost, bytes: await toPdf(p, fonts, { title: W.file.title(n), author: n, lang: W.lang }) } }
 const zip = async (b, way) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(way)).arrayBuffer()), b64 = b => btoa(Array.from(b, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const DO = {
   async pdf(b) {
-    if (!filled({ ...doc.resume, work: [], education: [], projects: [], custom: [] }) && !doc.resume.work.some(filled)) return toast('Write your name first, then there is something to download.')
+    if (!filled({ ...doc.resume, work: [], education: [], projects: [], custom: [] }) && !doc.resume.work.some(filled)) return toast(W.say.nothing)
     b.disabled = true; try {
-      const { bytes, lost } = await pdfBytes(), name = called('Resume.pdf'), file = new File([bytes], name, { type: 'application/pdf' })
+      const { bytes, lost } = await pdfBytes(), name = called(W.file.pdf), file = new File([bytes], name, { type: 'application/pdf' })
       if (app) { if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return } catch (e) { if (e.name === 'AbortError') return } } return carry() }
-      giving(bytes, 'application/pdf', name); toast(`${name}, ${Math.max(1, Math.round(bytes.length / 1024))} KB. It's in your downloads.${lost.length ? ` Left out: ${lost.slice(0, 4).join(' ')}` : ''}`)
-    } catch (e) { console.error(e); toast('The PDF could not be made. Your writing is safe.', 'Try again', () => DO.pdf(b)) } finally { b.disabled = false }
+      giving(bytes, 'application/pdf', name); toast(W.say.got(name, Math.max(1, Math.round(bytes.length / 1024)), lost.slice(0, 4).join(' ')))
+    } catch (e) { console.error(e); toast(W.say.pdfFail, W.say.again, () => DO.pdf(b)) } finally { b.disabled = false }
   },
   undo() { store.undo() }, redo() { store.redo() },
-  backup() { giving(store.backup(), 'application/json', called('resume-backup.json')) },
+  backup() { giving(store.backup(), 'application/json', called(W.file.backup)) },
   open() { $('#file').click() },
-  clear() { ask('Start over?', 'The page becomes empty. Undo brings this one back.', 'Start over', () => { for (const k in open) delete open[k]; store.replace({ ...blankDoc(), look: doc.look }, 'start over'); toast('Empty page.', 'Undo', () => store.undo()) }) },
+  style() { openStyle($('#style').hidden) },
+  one() { relook(l => l.one = true, ''); tools() },
+  plainLook() { const D = blankDoc().look; relook(l => { l.colors[l.design] = D.colors[l.design]; Object.assign(l, { font: '', size: 100, space: 100, one: false }) }, ''); Promise.all(first(doc.look.design).map(getFont)).then(() => { show(); tools(); thumbs() }, () => {}) },
+  clear() { ask(...W.say.clear, () => { for (const k in open) delete open[k]; store.replace({ ...blankDoc(), look: doc.look }, 'start over'); toast(W.say.empty, W.say.undo, () => store.undo()) }) },
 }
-async function carry() { const t = store.backup(); try { history.replaceState(null, '', '#r=' + b64(await zip(t, new CompressionStream('deflate-raw')))) } catch { /* then without */ } ask(`${app} can't save files`, 'Tap the three dots at the top and choose to open this page in your browser. Your resume comes along, and the download works there.', 'OK', () => {}) }
-function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><form method="dialog" class="adds"><button value="yes">${esc(yes)}</button>${yes === 'OK' ? '' : '<button class="add" value="no">Not now</button>'}</form>`; d.returnValue = ''; d.onclose = () => d.returnValue === 'yes' && f(); d.showModal() }
+async function carry() { const t = store.backup(); try { history.replaceState(null, '', '#r=' + b64(await zip(t, new CompressionStream('deflate-raw')))) } catch { /* then without */ } ask(...W.say.inApp(app), W.say.ok, () => {}) }
+function ask(h, p, yes, f) { const d = $('#ask'); d.innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><form method="dialog" class="adds"><button value="yes">${esc(yes)}</button>${yes === W.say.ok ? '' : '<button class="add" value="no">${W.say.notNow}</button>'}</form>`; d.returnValue = ''; d.onclose = () => d.returnValue === 'yes' && f(); d.showModal() }
 let toastTimer; function toast(text, act, f) { const t = $('#toast'); t.innerHTML = `<span>${esc(text)}</span>${act ? `<button type="button">${esc(act)}</button>` : ''}`; if (act) t.lastChild.onclick = () => { t.classList.remove('on'); f() }; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), act ? 9000 : 5500) }
 document.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-view]'); if (!b) return; if (b.dataset.view) { view(b.dataset.view); if (b.dataset.view === 'page') document.activeElement?.blur() } else DO[b.dataset.do](b) })
-addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? 'Already saved. It saves itself while you type.' : 'This browser does not save. Take a backup file.') } })
-const oldName = document.currentScript.dataset.old, TROUBLE = {
-  locked: 'This PDF asks for a password. Save a copy without one, then open that.', picture: "This PDF is a picture, so there are no letters in it to read. The Word file or the first PDF works.",
-  'old-word': 'This is an old Word file. Open it in Word, save it as .docx, then open that.', large: 'This file is too large. A resume can have up to 15 MB.', broken: 'This file is damaged and could not be read.', unknown: 'This kind of file does not work here. PDF, Word (.docx) and plain text do.' }
+addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? W.say.saved : W.say.unsaved) } })
+const oldName = document.currentScript.dataset.old, WHY = [[/not a backup|expected format/, W.old.notOurs], [/newer version/, W.old.newer], [/import|fetch|load/i, W.old.part], [/KB or smaller/, W.old.large]]
 async function openFile(f) {
   if (!f || openFile.busy) return; openFile.busy = true
   try {
-    const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(TROUBLE.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
-    if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 1e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast('Backup opened.', 'Undo', () => store.undo()); return }
-    const slow = setTimeout(() => toast('Reading your resume.'), 250); let x; try { const { oldResume } = await import(new URL(oldName, document.baseURI).href); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
-    if (x.trouble) return toast(TROUBLE[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast('There was no text in this file.')
+    const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(W.old.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
+    if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 1e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
+    const slow = setTimeout(() => toast(W.old.reading), 250); let x; try { const { oldResume } = await import(new URL(oldName, document.baseURI).href); x = await oldResume(bytes, f.name) } finally { clearTimeout(slow) }
+    if (x.trouble) return toast(W.old[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast(W.old.none)
     for (const k in open) delete open[k]; const fly = fresh && startable(); store.replace({ resume: x.resume, look: doc.look }, 'old resume'); leftOver(x.left); if (fly) { await wait(calm ? 200 : 700); await start(true) }
-    toast(x.left.length ? 'Your resume is in. A few lines found no place, they are at the top.' : 'Your resume is in. Read it over once.', fresh ? '' : 'Undo', () => { leftOver([]); store.undo() })
-  } catch (x) { toast(/import|fetch|load/i.test(x.message) ? 'The part that reads files did not load. Check your connection and try again.' : x.message + '.') } finally { openFile.busy = false }
+    toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); store.undo() })
+  } catch (x) { toast(WHY.find(([t]) => t.test(x.message))?.[1] ?? W.old.broken) } finally { openFile.busy = false }
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f) })
 // Drop a file anywhere.
@@ -192,14 +228,14 @@ addEventListener('dragover', e => { if (!files(e)) return; e.preventDefault(); $
 addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); clearTimeout(over); $('#drop').classList.remove('on'); openFile(e.dataTransfer.files[0]) })
 // Lines of the old resume that fit nowhere are shown until somebody decides. Nothing disappears quietly.
 let left = []; try { left = JSON.parse(sessionStorage.left ?? '[]') } catch { /* off */ }
-function leftOver(L = left) { left = L; try { sessionStorage.left = JSON.stringify(L) } catch { /* off */ } const b = $('#left'); b.hidden = !L.length; b.innerHTML = L.length ? `<b>${L.length === 1 ? 'This line' : `These ${L.length} lines`} from your old resume found no place</b><ul>${L.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul><div class="adds"><button type="button" data-left="keep">Keep in a section</button><button type="button" class="add" data-left="drop">Leave out</button></div>` : '' }
-$('#left').addEventListener('click', e => { const b = e.target.closest('[data-left]'); if (!b) return; const was = left; if (b.dataset.left === 'keep') { const next = structuredClone(doc); next.resume.custom.push({ title: 'More', items: was.slice(0, 100) }); open.custom = next.resume.custom.length - 1; put(next, ''); form() } leftOver([]); toast(b.dataset.left === 'keep' ? 'They are in a section called More, at the end.' : 'Left out.', 'Undo', () => { if (b.dataset.left === 'keep') store.undo(); leftOver(was) }) })
+function leftOver(L = left) { left = L; try { sessionStorage.left = JSON.stringify(L) } catch { /* off */ } const b = $('#left'); b.hidden = !L.length; b.innerHTML = L.length ? `<b>${W.old.left(L.length)}</b><ul>${L.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul><div class="adds"><button type="button" data-left="keep">${W.old.keep}</button><button type="button" class="add" data-left="drop">${W.old.drop}</button></div>` : '' }
+$('#left').addEventListener('click', e => { const b = e.target.closest('[data-left]'); if (!b) return; const was = left; if (b.dataset.left === 'keep') { const next = structuredClone(doc); next.resume.custom.push({ title: W.old.more, items: was.slice(0, 100) }); open.custom = next.resume.custom.length - 1; put(next, ''); form() } leftOver([]); toast(b.dataset.left === 'keep' ? W.old.kept : W.old.dropped, W.say.undo, () => { if (b.dataset.left === 'keep') store.undo(); leftOver(was) }) })
 const N = $('#start input'); N.addEventListener('input', () => { const next = structuredClone(doc); next.resume.name = N.value; put(next, 'name') })
 $('#start').addEventListener('submit', e => { e.preventDefault(); if (!N.value.trim()) return N.focus(); start() })
 // On a phone the keyboard takes half the screen, so the bar steps aside while you write.
 const typing = () => root.classList.toggle('typing', small.matches && !!document.activeElement?.matches?.('#form input,#form textarea')); document.addEventListener('focusin', typing); document.addEventListener('focusout', () => setTimeout(typing, 80))
 
-async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { const t = new TextDecoder().decode(await zip(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))); if (JSON.stringify(cleanDoc(JSON.parse(t).doc)) !== JSON.stringify(doc)) store.openBackup(t); toast('Your resume came along. Download it here.') } catch { toast('The resume in this link could not be read.'); if (!doc.resume.name) root.classList.replace('has', 'new') } }
+async function arrive() { const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); try { const t = new TextDecoder().decode(await zip(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))); if (JSON.stringify(cleanDoc(JSON.parse(t).doc)) !== JSON.stringify(doc)) store.openBackup(t); toast(W.say.came) } catch { toast(W.say.cameBroken); if (!doc.resume.name) root.classList.replace('has', 'new') } }
 // Starting the 3D holds everything up for a moment, so the first frame goes first.
 requestAnimationFrame(() => setTimeout(() => { sheet = makeSheet(canvas); if (root.classList.contains('new')) float.face() }, root.classList.contains('new') ? 0 : 400))
 leftOver(); tools(); form(); status(); view(root.classList.contains('view-page') ? 'page' : 'write'); show(); arrive()

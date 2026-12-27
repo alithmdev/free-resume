@@ -12,8 +12,11 @@ MORE = SIGNS + r((0x100, 0x17f), (0x370, 0x3ff), (0x400, 0x52f))
 JOBS = [('serif', C + 'Lora-Regular.ttf', LATIN + r((0x400, 0x52f))), ('serif-b', C + 'Lora-Bold.ttf', LATIN + r((0x400, 0x52f))), ('serif-i', C + 'Lora-Italic.ttf', LATIN + r((0x400, 0x52f))),
         ('sans', C + 'InstrumentSans-Regular.ttf', LATIN), ('sans-b', C + 'InstrumentSans-Bold.ttf', LATIN), ('big', C + 'BricolageGrotesque-Bold.ttf', LATIN),
         ('viet', C + 'WorkSans-Regular.ttf', LATIN), ('viet-b', C + 'WorkSans-Bold.ttf', LATIN),
+        ('crim', C + 'CrimsonPro-Regular.ttf', LATIN), ('crim-b', C + 'CrimsonPro-Bold.ttf', LATIN), ('crim-i', C + 'CrimsonPro-Italic.ttf', LATIN),
+        ('gloock', C + 'Gloock-Regular.ttf', LATIN), ('outfit-b', C + 'Outfit-Bold.ttf', LATIN),
         ('more', P + 'LiberationSans-Regular.ttf', MORE), ('more-b', P + 'LiberationSans-Bold.ttf', MORE)]
 for name, src, chars in JOBS:
+    if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
     o = subset.Options(); o.hinting = False; o.layout_features = ['kern', 'mark', 'isol', 'init', 'medi', 'fina', 'rlig']; o.name_IDs = [0, 1, 2, 4, 6, 13, 14]; o.notdef_outline = True; o.glyph_names = False; o.legacy_kern = False
     o.drop_tables += ['DSIG', 'STAT', 'MATH', 'meta', 'PCLT', 'VDMX', 'hdmx', 'LTSH', 'JSTF']
     f = TTFont(src); s = subset.Subsetter(o); s.populate(unicodes=chars); s.subset(f)

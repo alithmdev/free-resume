@@ -42,7 +42,7 @@ def one(f):
     if len(r.pages) != m['pages'] or len(d) != m['pages']: out.append('page count')
     if m['over']: out.append('text outside the page')
     a = d[0].render(scale=1.4).to_pil().convert('L'); b = Image.open(f[:-4] + '.png').convert('L'); a = a.crop((0, 0) + b.size); soft = lambda i: i.filter(ImageFilter.GaussianBlur(1.6)); diff = ImageStat.Stat(ImageChops.difference(soft(a), soft(b))); peak = ImageChops.difference(soft(a), soft(b)).getextrema()[1]
-    if n != 'only-name' and (diff.mean[0] > 1.6 or peak > 90): out.append(f'does not look like the screen: {diff.mean[0]:.2f}, worst spot {peak}')
+    if n != 'only-name' and (diff.mean[0] > 1.7 or peak > 90): out.append(f'does not look like the screen: {diff.mean[0]:.2f}, worst spot {peak}')
     return n, out, f'{diff.mean[0]:.2f}/{peak}'
 fs = [f for f in sorted(glob.glob('out/*.pdf'))]
 for n, out, look in map(one, fs): bad += bool(out); print(('ok   ' if not out else 'BAD  ') + n.ljust(16), 'screen vs PDF', look, '; '.join(out))

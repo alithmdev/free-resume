@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>Resume | Alithm</title>
-<meta name="description" content="Write your resume, see the real page while you type, download the PDF. Free to the end, no account.">
+<title>{title}</title>
+<meta name="description" content="{about}">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0632b9">
 <meta name="color-scheme" content="only light"><meta name="darkreader-lock">
@@ -19,28 +19,28 @@
 <section id="open">
   <header><a href="https://alithm.dev/" aria-label="Alithm">__LOGO__</a></header>
   <form id="start" autocomplete="on">
-    <h1>Your resume.<br> Free to the end.</h1>
-    <p class="say">Type your name and the page is there. No account, no card at the download, and what you write stays on this device.</p>
-    <div class="tray"><label class="well"><span>Your name</span><input name="name" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="go" maxlength="160"></label><button>Start</button></div>
-    <p class="note"><button type="button" class="bare" data-do="open">Open your old resume</button> <span>PDF or Word, or a backup file</span></p>
+    <h1>{h1}</h1>
+    <p class="say">{say}</p>
+    <div class="tray"><label class="well"><span>{name}</span><input name="name" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="go" maxlength="160"></label><button>{start}</button></div>
+    <p class="note"><button type="button" class="bare" data-do="open">{old}</button> <span>{oldNote}</span></p>
   </form>
 </section>
 <main id="edit">
-  <div id="desk"><div id="pages"></div></div>
+  <div id="desk"><div id="count" role="status" hidden></div><div id="pages"></div></div>
   <i id="glow" aria-hidden="true"></i><canvas id="sheet" aria-hidden="true"></canvas>
-  <section id="write" aria-label="Your resume">
-    <header><a href="https://alithm.dev/" aria-label="Alithm">__LOGO__</a><output id="saved" aria-live="polite"></output><button type="button" class="round" data-do="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11H9"/></svg></button><button type="button" class="round" data-do="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15.500 5 20 9.500 15.500 14M19.500 9.500H10a5.500 5.500 0 0 0 0 11h5"/></svg></button></header>
+  <section id="write" aria-label="{writing}">
+    <header><a href="https://alithm.dev/" aria-label="Alithm">__LOGO__</a><output id="saved" aria-live="polite"></output><button type="button" class="round" data-do="undo" aria-label="{undo}"><svg viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11H9"/></svg></button><button type="button" class="round" data-do="redo" aria-label="{redo}"><svg viewBox="0 0 24 24"><path d="M15.500 5 20 9.500 15.500 14M19.500 9.500H10a5.500 5.500 0 0 0 0 11h5"/></svg></button></header>
     <div id="alarm" role="alert" hidden></div>
     <div id="left" hidden></div>
     <div id="form"></div>
   </section>
-  <div id="dock"><div id="tools" class="tray" role="toolbar" aria-label="How the page looks"></div>
-  <nav id="bar"><div class="two"><button type="button" data-view="write"><b>Write</b></button><button type="button" data-view="page"><span id="mini"></span><b>Page</b></button></div><button type="button" id="get" data-do="pdf">Download PDF</button></nav></div>
+  <div id="dock"><div id="style" class="tray" hidden></div><div id="tools" class="tray" role="toolbar" aria-label="{looks}"></div>
+  <nav id="bar"><div class="two"><button type="button" data-view="write"><b>{write}</b></button><button type="button" data-view="page"><span id="mini"></span><b>{sheet}</b></button></div><button type="button" id="get" data-do="pdf">{pdf}</button></nav></div>
 </main>
 <div id="toast" role="status"></div>
 <dialog id="ask"></dialog>
 <input type="file" id="file" accept=".pdf,.docx,.txt,.rtf,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/rtf,application/json" hidden>
-<div id="drop" aria-hidden="true"><b>Let go to open it</b></div>
+<div id="drop" aria-hidden="true"><b>{drop}</b></div>
 <script src="__APP__" data-old="__OLD__"></script>
 <i id="ready"></i>
 </body>
