@@ -1,5 +1,5 @@
 // Ten made-up people write their resume in the app, field by field, and take it as PDF, Word and text. Every word has to arrive. node checks/test-people.mjs
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { edge, sleep, catchFiles, given, HERE } from './edge.mjs'; import { PEOPLE } from './people.mjs'; import { linesOf } from '../src/file.mjs'; import { readResume } from '../src/read.mjs'
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { AT_ONCE, edge, sleep, catchFiles, given, HERE } from './edge.mjs'; import { PEOPLE } from './people.mjs'; import { linesOf } from '../src/file.mjs'; import { readResume } from '../src/read.mjs'
 const say = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) process.exitCode = 1 }, norm = s => s.normalize('NFKC').replace(/https?:\/\/(www\.)?/g, '').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase()
 const LISTS = { work: ['role', 'company', 'location', 'start', 'end', 'bullets'], education: ['degree', 'school', 'location', 'start', 'end', 'bullets'], projects: ['name', 'link', 'description', 'bullets'], custom: ['title', 'items'] }, SOLO = ['name', 'headline', 'email', 'phone', 'location', 'website', 'summary', 'skills']
 fs.mkdirSync('shots/people', { recursive: true })
@@ -21,4 +21,4 @@ const all = Object.entries(PEOPLE), walk = async ([who, { look, phone_size, ...r
     say(!bad.length, `${who}, ${look}, ${pages} page${pages > 1 ? 's' : ''}: every word in the app, PDF, Word and text ${bad.join(' ; ')}`); if (back) say(false, `${who}, opened again${back}`)
   } catch (x) { say(false, who + ' ' + x.message + ' ' + bad.join(' ; ')) } e.close(); fs.rmSync(dir, { recursive: true, force: true })
 }
-await Promise.all([0, 1, 2, 3, 4].map(async () => { while (all.length) await walk(all.shift()) })); process.exit()
+await Promise.all([0, 1, 2, 3, 4].slice(0, AT_ONCE).map(async () => { while (all.length) await walk(all.shift()) })); process.exit()

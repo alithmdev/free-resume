@@ -1,5 +1,5 @@
 // Every screen: nothing covered, nothing cut, nothing wider than the screen. node checks/test-sizes.mjs
-import fs from 'node:fs'; import { edge, sleep, HERE, SAMPLE, seed } from './edge.mjs'
+import fs from 'node:fs'; import { each, edge, sleep, HERE, SAMPLE, seed } from './edge.mjs'
 fs.mkdirSync('shots', { recursive: true })
 let bad = 0; const say = (ok, t) => { if (!ok) { console.log('BAD ' + t); bad++ } }
 const LAP = [[1366, 640], [1440, 900], [1920, 1080], [1024, 768], [900, 700], [2560, 1300], [1280, 560]], PH = [[390, 844, 34], [430, 829, 34], [360, 640], [320, 568], [375, 553], [412, 780, 24], [768, 1024], [820, 1080, 20], [844, 390, 21, 59], [667, 375]]
@@ -11,7 +11,7 @@ for(const e of all(box+' .well>span')){const w=R(e.parentElement).right;if(R(e).
 for(const e of all('#dock button,#open button,header .round')){const r=R(e),x=r.left+r.width/2,y=r.top+r.height/2;if(y<0||y>H)continue;const t=document.elementFromPoint(x,y);if(t&&t!==e&&!e.contains(t))out.push('covered: '+n(e)+' by '+n(t));if(r.height<38&&!e.matches('.bare'))out.push('too small: '+n(e)+' '+Math.round(r.height))}
 for(const e of all('#bar button,#open form button'))if(R(e).bottom>H-${low}+2&&${low}&&!document.querySelector('#open').scrollTop&&document.querySelector('.first').offsetHeight<=H)out.push('in the strip of the phone: '+n(e));
 if(document.scrollingElement.scrollWidth>W)out.push('page too wide');return[...new Set(out)]})()`
-await Promise.all([[LAP, false], [PH.slice(0, 5), true], [PH.slice(5), true]].map(async ([S, touch]) => {
+await each([[LAP, false], [PH.slice(0, 5), true], [PH.slice(5), true]], (async ([S, touch]) => {
   const e = await edge(), p = await e.page(...S[0], { touch }); const fit = async ([w, h, low = 0, side = 0]) => { await p.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, topMax: 0, left: side, leftMax: side, right: side, rightMax: side, bottom: low, bottomMax: low } }); await p.size(w, h, touch); await sleep(350) }
   for (const a of ['', 'templates/compact/', 'cover-letter/']) { await p.send('Page.navigate', { url: HERE + a }); await sleep(1500)
   for (const s of S) { await fit(s); const T = s.slice(0, 2).join('x') + ' ' + a; for (const x of await p.js(LOOK(s[2] ?? 0, s[3] ?? 0))) say(false, `${T} first page: ${x}`); const o = await p.js(`(()=>{const o=document.querySelector('#open');return document.querySelector('.first').offsetHeight-o.clientHeight})()`); say(o <= (s[1] < 420 ? 200 : 2), `${T} first page needs scrolling: ${o}`); if (!a) await p.shot(`shots/s-${T.trim()}-0.jpg`)
