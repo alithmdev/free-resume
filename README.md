@@ -8,13 +8,13 @@ Type your name and the page is there. Write on one side, see the finished page o
 
 ## Install it
 
-The same app in its own window. It never needs the internet, and it asks you where to save each file. Take the file for your computer from the [latest release](https://github.com/alithmdev/free-resume/releases/latest):
+The same app in its own window. It works without internet, and it asks you where to save each file. Take the file for your computer from the [latest release](https://github.com/alithmdev/free-resume/releases/latest):
 
 | Your computer | File |
 |---|---|
-| Windows 10 or 11 | `Free-Resume-…-Windows.exe` |
+| Windows 10 or 11, 64-bit | `Free-Resume-…-Windows.exe` |
 | Mac with macOS 13.3 or newer, Apple or Intel (tried on macOS 15) | `Free-Resume-…-Mac.dmg` |
-| Linux | `Free-Resume-…-Linux.AppImage`, or the `.deb` for Ubuntu 22.04, Debian 12 and newer |
+| Linux, 64-bit | `Free-Resume-…-Linux.deb` for Ubuntu 22.04, Debian 12 and newer, `Free-Resume-…-Linux.rpm` for Fedora |
 
 **Your computer will warn you.** The files aren't signed, because a certificate costs money every year. So Windows says it doesn't know who made this, and a Mac refuses to open it at first. That warning is right to be careful. Leave your protection on. If you don't want to go past it, use [the website](https://alithm.dev/resume/), it's the same app.
 

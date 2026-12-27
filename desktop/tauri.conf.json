@@ -12,6 +12,7 @@
   },
   "bundle": {
     "active": true,
+    "targets": ["nsis", "dmg", "deb", "rpm"],
     "publisher": "Alithm",
     "homepage": "https://alithm.dev/resume/",
     "copyright": "Alithm, MIT license",

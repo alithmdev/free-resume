@@ -53,7 +53,7 @@ jobs:
         run: |
           if [ -f Cargo.lock ]; then L=--locked; fi
           cargo test $L
-          npx --no-install tauri build --ci --debug --no-bundle --features check -- $L
+          npx --no-install tauri build --ci --debug --no-bundle --features check --config '{"identifier":"dev.alithm.resume.check"}' -- $L
       - name: Start it and save every kind of file
         run: |
           case "$RUNNER_OS" in
@@ -69,6 +69,19 @@ jobs:
       - name: Install and use the finished Windows app
         if: runner.os == 'Windows'
         run: node checks/desktop-installed.mjs "$(ls desktop/target/release/bundle/nsis/*-setup.exe)"
+      - name: Install and open the finished Mac app
+        if: runner.os == 'macOS'
+        run: |
+          M=$(mktemp -d); hdiutil attach -nobrowse -readonly -mountpoint "$M" desktop/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          cp -R "$M/Free Resume.app" /Applications/; hdiutil detach "$M"
+          lipo -archs "/Applications/Free Resume.app/Contents/MacOS/free-resume"; codesign --verify --deep --strict "/Applications/Free Resume.app"
+          open "/Applications/Free Resume.app"; sleep 12; pgrep -f "/Applications/Free Resume.app"; screencapture -x out/installed.png
+      - name: Install and open the finished Linux app
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -qy ./desktop/target/release/bundle/deb/*.deb
+          xvfb-run -a -s "-screen 0 1400x900x24" bash -c 'free-resume & P=$!; sleep 12; kill -0 $P; import -window root out/installed.png; kill $P'
+          docker run --rm -v "$PWD/desktop/target/release/bundle/rpm:/rpm:ro" fedora:43 bash -c 'dnf install -qy /rpm/*.rpm && ! ldd /usr/bin/free-resume | grep "not found" && echo "ok   installs on Fedora"'
       - name: Collect
         if: always()
         run: |
@@ -77,9 +90,9 @@ jobs:
           cp out/*.png look/ || true
           cp out/desktop/* look/ || true
           V=$(node -p "require('./package.json').version")
-          for e in exe dmg AppImage deb; do
+          for e in exe dmg deb rpm; do
             case $e in exe) s=Windows;; dmg) s=Mac;; *) s=Linux;; esac
-            find desktop/target -path '*/release/bundle/*' -type f -name "*.$e" -exec cp {} "give/Free-Resume-$V-$s.$e" \; || true
+            find desktop/target -path "*/release/bundle/*/Free Resume*.$e" -type f -exec cp -n {} "give/Free-Resume-$V-$s.$e" \; || true
           done
           ls -la give look
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,6 +101,7 @@ jobs:
           name: look-${{ matrix.name }}
           path: look
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: give-${{ matrix.name }}
           path: give
