@@ -8,7 +8,7 @@ export const SAMPLE = {
 }
 const free = 'No account, no card at the download, and what you write stays on this device.'
 export default {
-  nav: { label: 'Pages', designs: 'Designs', letter: 'Cover letter', letters: 'cover letters', help: 'Help', privacy: 'Privacy', code: 'The code', app: 'Resume' }, more: 'See the six designs',
+  nav: { label: 'Pages', designs: 'Designs', letter: 'Cover letter', letters: 'cover letters', help: 'Help', privacy: 'Privacy', code: 'The code', app: 'Resume', get: 'Get the app' }, more: 'See the six designs',
   see: n => `More about ${n}`, start: n => `Start with ${n}`, mine: n => `See my resume in ${n}`, startLetter: 'Write a letter', mineLetter: 'Go to my letter', begin: 'Start my resume', put: n => `Your resume is now in ${n}.`, others: 'The other designs', picture: n => `The ${n} resume design with a made-up person`,
   stops: {
     classic: ['Classic', 'Centered name, thin lines, a book face. For places where a quiet page is the right page: law, schools, offices.'],
@@ -50,6 +50,18 @@ export default {
     stops: [['It starts from your resume', 'One tap puts your job, one line you are proud of and how to reach you on the page. Then you make it sound like you.', 'classic'], ['One for each job', 'A letter that could go to anybody convinces nobody. Every job version keeps its own.', 'stripe'], ['In all six designs', 'Change the design and both pages change, the resume and the letter.', 'press']],
     paper: 'What goes into a cover letter', items: [['Why this place', 'One or two sentences that could only be about them. If it also fits another company, it says nothing.'], ['One thing you did', 'Take the line from your resume that is closest to what they need, and tell it like you would tell a friend. A number helps.'], ['Something from the ad', 'Pick one thing they ask for and show where you have done it before.'], ['When you can talk', 'Say it, say thank you, and stop. Half a page is plenty.']],
     asks: 'Fair questions', qa: [['How long should it be?', 'Three or four short paragraphs. The app shows the real page, so you see right away when it gets long.'], ['Who do I write to?', 'A name is best. If the ad has none, "Dear hiring manager," is fine, and the app puts it there for you.'], ['Do I need a letter at all?', 'If they ask for one, yes. If they don\'t, a good one doesn\'t hurt and a copied one does.'], ['Does the app write it for me?', 'No. It puts your own lines in order as a start. The rest is yours, and people can tell.']],
+  },
+  // For the program to install. The files are the ones of this release, a newer release changes `version` and the sizes.
+  get: {
+    title: 'Free resume app for Windows, Mac and Linux | Alithm', about: 'Install the free Alithm resume app on Windows, Mac or Linux. It works without internet and your resume stays on your computer. No account.', h1: 'Get the app',
+    say: 'The resume app in its own window. It works without internet, and it asks you where to save each file.', version: '0.2.0', button: 'Download', note: 'Version 0.2.0, December 28, 2026. Free, no account.',
+    files: [['Windows', 'Windows 10 or 11, 64-bit', 'Windows.exe', '4.4 MB'], ['Mac', 'macOS 13.3 or newer, Apple or Intel', 'Mac.dmg', '5.7 MB'], ['Ubuntu and Debian', 'Ubuntu 22.04, Debian 12 or newer, 64-bit', 'Linux.deb', '3 MB'], ['Fedora', '64-bit', 'Linux.rpm', '3 MB']],
+    parts: [
+      ['Your computer will warn you', ['The files aren\'t signed, because a certificate costs money every year. So Windows says it doesn\'t know who made this, and a Mac refuses to open it at first.', 'That warning is right to be careful, so leave your protection on. If you don\'t want to go past it, stay on this website. You can do everything here too.']],
+      ['Is the file really ours?', ['Next to the files on GitHub is a list of their sums, so you can compare. The files were built by GitHub from the public code.', 'All files and sums']],
+      ['Good to know', ['The app and this website each keep their own resume. To bring yours along, press "Save a backup file" here and open that file in the app.', 'The app doesn\'t update itself. This website is always the newest version, and right now it reads old resumes better than the app does.', 'We tried it on Windows by saving a real PDF. On Mac and Ubuntu we installed and opened it, on Fedora we only installed it. If something is off, tell us on GitHub.']],
+      ['On a phone', ['There is no phone app. Open this website on your phone and put it on your home screen, then it works without internet too.']],
+    ],
   },
   help: {
     title: 'Help | Resume', about: 'How to use the free Alithm resume app: start, bring in an old resume, fit one page, move to another device.', h1: 'Help',

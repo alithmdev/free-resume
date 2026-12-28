@@ -15,6 +15,7 @@ web/icon-*.png
 web/front-*.js
 web/templates/
 web/cover-letter/
+web/app/
 web/help/
 web/privacy/
 web/pictures/

@@ -310,7 +310,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-do],
 addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || !root.classList.contains('has')) return; const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo() } else if (k === 'y') { e.preventDefault(); store.redo() } else if (k === 's') { e.preventDefault(); toast(store.state === 'saved' ? W.say.saved : W.say.unsaved) } })
 const WHY = [[/not a backup|expected format/, W.old.notOurs], [/newer version/, W.old.newer], [/import|fetch|load/i, W.old.part], [/KB or smaller/, W.old.large]]
 async function openFile(f) {
-  if (!f || openFile.busy) return; openFile.busy = true
+  if (!f) return; if (openFile.busy) { openFile.next = f; return } openFile.busy = true // a second file waits until the first one has landed
   try {
     const bytes = f.size > 15 * 1024 * 1024 ? null : new Uint8Array(await f.arrayBuffer()); if (!bytes) return toast(W.old.large); const fresh = !root.classList.contains('has'), head = new TextDecoder().decode(bytes.subarray(0, 40)).trim()
     if (head[0] === '{' && !head.startsWith('{\\rtf')) { if (f.size > 4e6) throw Error('This is not a backup from this app'); const fly = fresh && startable(); store.openBackup(new TextDecoder().decode(bytes)); leftOver([]); lookOver(null); if (fly) { await wait(calm ? 200 : 700); await start(true) } else if (!fresh) toast(W.old.backup, W.say.undo, () => store.undo()); return }
@@ -318,7 +318,7 @@ async function openFile(f) {
     if (x.trouble) return toast(W.old[x.trouble]); if (!filled({ ...x.resume, work: [], education: [], projects: [], custom: [] }) && !x.resume.work.length && !x.left.length) return toast(W.old.none)
     for (const k in open) delete open[k]; const fly = fresh && startable(); sheet_('resume'); store.replace({ ...doc, resume: x.resume }, 'old resume'); leftOver(x.left); lookOver({ came: [x.resume.work.length, x.resume.education.length, x.resume.skills.length], list: x.look, seen: [] }); if (fly) { await wait(calm ? 200 : 700); await begin(FRONT ?? '', true) }
     toast(x.left.length ? W.old.doneLeft : W.old.done, fresh ? '' : W.say.undo, () => { leftOver([]); lookOver(null); store.undo() })
-  } catch (x) { toast(WHY.find(([t]) => t.test(x.message))?.[1] ?? W.old.broken) } finally { openFile.busy = false }
+  } catch (x) { toast(WHY.find(([t]) => t.test(x.message))?.[1] ?? W.old.broken) } finally { openFile.busy = false; const n = openFile.next; openFile.next = null; if (n) openFile(n) }
 }
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f) })
 // Drop a file anywhere.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A second file opened while the first one is still landing on the page waits its turn. Before, it was dropped without a word
+- The website has a page to get the app for Windows, Mac and Linux
 - After you open an old resume, the app says what came over and names the fields it guessed or didn't find. One tap leads to each
 - Old resumes are read much better: dates in a column of their own, a side column on the right, loose text boxes, spaced-out headings, a name on two lines, list dots that are drawn and not typed, skill ratings
 - A check with five made-up people in five common layouts, 25 files, every field compared

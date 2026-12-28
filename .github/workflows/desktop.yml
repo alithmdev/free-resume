@@ -44,7 +44,7 @@ jobs:
       - name: The app and its own tests
         run: |
           npm test
-          node build.mjs
+          IN_APP=1 node build.mjs
       - name: Icons
         working-directory: desktop
         run: npx --no-install tauri icon ../assets/icon-512.png -o icons
