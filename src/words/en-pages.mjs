@@ -54,12 +54,12 @@ export default {
   // For the program to install. The files are the ones of this release, a newer release changes `version` and the sizes.
   get: {
     title: 'Free resume app for Windows, Mac and Linux | Alithm', about: 'Install the free Alithm resume app on Windows, Mac or Linux. It works without internet and your resume stays on your computer. No account.', h1: 'Get the app',
-    say: 'The resume app in its own window. It works without internet, and it asks you where to save each file.', version: '0.2.0', button: 'Download', note: 'Version 0.2.0, December 28, 2026. Free, no account.',
-    files: [['Windows', 'Windows 10 or 11, 64-bit', 'Windows.exe', '4.4 MB'], ['Mac', 'macOS 13.3 or newer, Apple or Intel', 'Mac.dmg', '5.7 MB'], ['Ubuntu and Debian', 'Ubuntu 22.04, Debian 12 or newer, 64-bit', 'Linux.deb', '3 MB'], ['Fedora', '64-bit', 'Linux.rpm', '3 MB']],
+    say: 'The resume app in its own window. It works without internet, and it asks you where to save each file.', version: '0.2.1', button: 'Download', note: 'Version 0.2.1, December 28, 2026. Free, no account.',
+    files: [['Windows', 'Windows 10 or 11, 64-bit', 'Windows.exe', '4.3 MB'], ['Mac', 'macOS 13.3 or newer, Apple or Intel', 'Mac.dmg', '5.7 MB'], ['Ubuntu and Debian', 'Ubuntu 22.04, Debian 12 or newer, 64-bit', 'Linux.deb', '2.9 MB'], ['Fedora', '64-bit', 'Linux.rpm', '2.9 MB']],
     parts: [
       ['Your computer will warn you', ['The files aren\'t signed, because a certificate costs money every year. So Windows says it doesn\'t know who made this, and a Mac refuses to open it at first.', 'That warning is right to be careful, so leave your protection on. If you don\'t want to go past it, stay on this website. You can do everything here too.']],
       ['Is the file really ours?', ['Next to the files on GitHub is a list of their sums, so you can compare. The files were built by GitHub from the public code.', 'All files and sums']],
-      ['Good to know', ['The app and this website each keep their own resume. To bring yours along, press "Save a backup file" here and open that file in the app.', 'The app doesn\'t update itself. This website is always the newest version, and right now it reads old resumes better than the app does.', 'We tried it on Windows by saving a real PDF. On Mac and Ubuntu we installed and opened it, on Fedora we only installed it. If something is off, tell us on GitHub.']],
+      ['Good to know', ['The app and this website each keep their own resume. To bring yours along, press "Save a backup file" here and open that file in the app.', 'The app doesn\'t update itself. For a new version, save a backup file to be safe, then install it over the old one.', 'On Windows we tried an update and saved a real PDF. On Mac and Ubuntu we installed and opened it, on Fedora we only installed it. If something is off, tell us on GitHub.']],
       ['On a phone', ['There is no phone app. Open this website on your phone and put it on your home screen, then it works without internet too.']],
     ],
   },
