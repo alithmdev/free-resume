@@ -23,10 +23,10 @@ The same app in its own window. It works without internet, and it asks you where
 You can check that a file is really ours. Its sum has to be the one in `SHA256SUMS.txt` next to it:
 
 ```powershell
-Get-FileHash Free-Resume-0.2.0-Windows.exe
+Get-FileHash Free-Resume-0.2.1-Windows.exe
 ```
 
-Or ask GitHub if the file was built from this code: `gh attestation verify Free-Resume-0.2.0-Windows.exe --repo alithmdev/free-resume`
+Or ask GitHub if the file was built from this code: `gh attestation verify Free-Resume-0.2.1-Windows.exe --repo alithmdev/free-resume`
 
 The app and the website each keep their own resume. To move one over, save a backup file here and open it there.
 

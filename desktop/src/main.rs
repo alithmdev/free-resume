@@ -102,7 +102,9 @@ fn main() {
                     NewWindowResponse::Deny
                 });
             #[cfg(feature = "check")]
-            let window = window.initialization_script(include_str!("../check.js"));
+            let window = window
+                .initialization_script(format!("window.__OLD=[{:?},{:?}]", include_bytes!("../old/side-right.pdf"), include_bytes!("../old/word-header.docx")))
+                .initialization_script(include_str!("../check.js"));
             window.build()?;
             Ok(())
         })

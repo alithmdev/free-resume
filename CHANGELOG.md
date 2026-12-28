@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.2.1, December 28, 2026
 
 - A second file opened while the first one is still landing on the page waits its turn. Before, it was dropped without a word
 - The website has a page to get the app for Windows, Mac and Linux

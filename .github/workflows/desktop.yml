@@ -68,7 +68,11 @@ jobs:
           npx --no-install tauri build --ci ${{ matrix.args }} -- $L
       - name: Install and use the finished Windows app
         if: runner.os == 'Windows'
-        run: node checks/desktop-installed.mjs "$(ls desktop/target/release/bundle/nsis/*-setup.exe)"
+        # The version from before, to see that an update keeps the resume.
+        run: |
+          curl -fsSL --retry 4 -o before.exe https://github.com/alithmdev/free-resume/releases/download/v0.2.0/Free-Resume-0.2.0-Windows.exe
+          echo "09b88a5b06353d2b9f8b7d1c8511138f4b190734d81391bba1f844b44e13d3b8 *before.exe" | sha256sum -c
+          node checks/desktop-installed.mjs "$(ls desktop/target/release/bundle/nsis/*-setup.exe)" before.exe
       - name: Install and open the finished Mac app
         if: runner.os == 'macOS'
         run: |
